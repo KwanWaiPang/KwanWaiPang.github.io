@@ -392,8 +392,11 @@ VLA 不应该只告诉大脑“我在运动”，而应该告诉它当前动作�
 
 ### 3.1.3 监控关系示意
 
-```mermaid
+<div class="mermaid" style="display: flex; justify-content: center; width: 90%; margin: 0 auto;">
 flowchart TB
+    %% 定义全局样式类
+    classDef default fill:#fff,stroke:#333,stroke-width:1px,color:#000,rx:2,ry:2;
+
     subgraph T1[任务级监控]
         TM[目标推进 / 子任务关系 / 是否重规划]
     end
@@ -412,7 +415,7 @@ flowchart TB
     VLA --> BM
     Brain --> Exec[执行管理层]
     Exec --> VLA
-```
+</div>
 
 这个图想表达的其实很简单：动作级问题主要由小脑就地解决；行为级问题开始进入大脑的决策范围；任务级问题则直接影响后续规划。
 
