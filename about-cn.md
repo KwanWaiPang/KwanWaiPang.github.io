@@ -104,18 +104,18 @@ permalink: /about-cn/
   amount_wan: 25
 
 {% endcapture %}
-{% assign industrial_total_wan = 0 %}
+{% assign GRG_G100_robot_total_wan = 0 %}
 {% assign industrial_lines = industrial_projects_yaml | newline_to_br | split: '<br />' %}
 {% for line in industrial_lines %}
   {% assign fragments = line | strip | split: ':' %}
   {% assign field_name = fragments | first | strip %}
   {% if field_name == 'amount_wan' %}
     {% assign amount_value = fragments | last | strip | plus: 0 %}
-    {% assign industrial_total_wan = industrial_total_wan | plus: amount_value %}
+    {% assign GRG_G100_robot_total_wan = GRG_G100_robot_total_wan | plus: amount_value %}
   {% endif %}
 {% endfor %}
 
-- 主导及参与研发的项目/产品累计销售金额 > **{{ industrial_total_wan | round: 3 }} 万元**。
+- 主导及参与研发的项目/产品累计销售金额 > **{{ GRG_G100_robot_total_wan | round: 3 }} 万元**。
 <!-- - 广州市国资委科技创新创业项目（3000万资助）《具身智能服务机器人关键技术研究及产业化应用》 -->
 - 中山市重大科技专项资金项目（200万资助）《可见光通信高带宽全光谱LED封装关键技术攻关与产业化》
 - 广东大学生科技创新培育专项资金项目(一般项目，2万资助)《[基于机器学习的视觉可见光通信LED-ID的识别与检测算法的研究](https://www.gdcyl.org/xxb/ShowArticle.asp?ArticleID=237103)》
