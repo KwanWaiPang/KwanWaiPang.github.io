@@ -13,39 +13,41 @@ excerpt: "本文从具身导航算法研发的角度，系统梳理机器人社�
 <!-- * 目录
 {:toc} -->
 
-> **NOTE：**
-> 版本：v1.0 
+> **NOTE：** 版本：v1.0
+>
 > > Created by ChatGPT 6.2
-
+>
+> 版本：v1.1
+>
+> > Created by Gemini Neon
 
 # 引言
 
-近年来，随着服务机器人与具身智能机器人逐渐进入酒店、商场、银行及办公楼等人类活动空间，移动机器人导航所面临的问题已经不再局限于定位、路径规划与动态避障。
+随着服务机器人与具身智能机器人加速走向酒店、商场、银行大厅及办公楼等真实人类活动空间，移动机器人导航面临的核心挑战已不再局限于建图定位、全局路径规划与常规动态避障。
 
-实际应用中有一些很有意思的现象：在较为狭窄的走廊中，配送机器人遇到迎面行人时，通常会先减速、调整运动方向，在确认通行间隙后恢复行驶速度；在电梯入口或人群阻挡通道的情况下，有些机器人还会通过语音或低速运动表达通行意图，等待行人让出空间。相比之下，传统导航系统容易在这些场景中反复停车、左右振荡，甚至因无法找到满足障碍物膨胀距离的路径而陷入死锁。
+在实际部署中，常能观察到两类截然不同的表现：在狭窄走廊中遇到迎面行人时，表现良好的配送机器人会提前减速、微调航向以传递明确的避让意图，并在确认通行净空后平滑恢复车速；在电梯口或人群短时滞留通道时，也能借助语音提示或受控低速试探表达通行需求，引导行人自然让行。反观传统导航栈，在这类场景下往往容易反复急停、左右振荡，甚至因所有几何路径均被动态障碍物膨胀区域截断而陷入死锁。
 
-这背后涉及一个重要的研究方向：**机器人社交式导航（Social Navigation / Socially Aware Robot Navigation）**。
+这一现象背后，正是近年来机器人学与人机交互（HRI）交叉领域的核心方向——**机器人社交式导航（Social Navigation / Socially Aware Robot Navigation）**。
 
-传统导航更多关注如何避免人与机器人的运动轨迹发生碰撞，而社交式导航进一步考虑人的行为、意图、个人空间、社会规范以及人机之间的相互影响。其目标不是单纯让机器人变得更加保守或礼貌，而是让机器人能够在共享空间内安全、自然且高效地完成通行任务。
+传统导航侧重于“几何无碰撞”，而社交式导航进一步将人的行为模式、运动意图、个人空间、社会规范以及人机双向影响纳入闭环决策。需要澄清的是，社交式导航的目标并非让机器人一味保守或被动退让，而是在**严格守住物理安全底线**的前提下，使机器人能够在人机共享空间中实现安全、自然、可预期且高效的通行。
 
-本文主要从移动机器人感知导航算法的角度展开调研，重点关注窄道通行、密集人群、主动让行、低速试探与交互式轨迹规划。文献以 2020—2026 年的代表性工作为主，同时回顾若干经典方法。本文属于面向研发的专题调研，并非按照系统综述协议进行的穷尽式文献统计；其中的工程架构、统一数学表达和策略设计是基于文献的归纳与进一步思考，尚不代表已经完成真机验证。
+本文立足移动机器人感知与导航算法研发视角，重点梳理窄道通行、密集人群、主动让行、低速试探与交互式轨迹规划等关键议题。调研文献以 2020—2026 年的代表性工作为主，并回溯若干奠基性经典方法。需要说明的是，本文属于面向工程研发的专题技术调研，而非遵循系统综述协议的穷尽式统计；文中归纳的工程架构、统一代价表达与决策流程均基于文献提炼与进一步思考，尚不代表已完成真机闭环验证。
 
 # 1. 什么是机器人社交式导航？
 
 ## 1.1 从传统导航到社交式导航
 
-传统移动机器人导航一般包括 SLAM、全局路径规划、局部规划、动态避障与底盘运动控制。即使引入行人跟踪与轨迹预测，很多系统仍然将行人视为具有速度和尺寸的动态障碍物。
+传统移动机器人导航通常由 SLAM、全局路径规划、局部规划、动态避障与底盘运动控制构成。即便引入了行人检测、多目标跟踪（MOT）与轨迹预测，大多数工程系统依然将行人简化为“带有速度与轮廓的动态障碍物”。
 
-但人并不是按照预设轨迹运行的障碍物。人能够观察机器人、理解其运动意图，并据此调整自己的行为。因此，人与机器人之间存在双向的运动交互。
+然而，真实行人并非沿固定轨迹运动的刚体障碍。行人能够实时观察机器人、推断其运动意图，并据此主动调整自身路线。换言之，人与机器人之间天然存在**双向耦合的运动交互**。基于这一差异，移动机器人导航的能力演进大致可划分为四个层次：
 
-| 技术层次 | 主要关注的问题 | 典型能力 |
+| 技术层次 | 核心关注问题 | 典型能力 |
 | --- | --- | --- |
-| Geometric Navigation | 环境是否具有几何可通行空间？ | 建图定位、路径规划、静态避障 |
-| Dynamic Obstacle Avoidance | 未来是否存在碰撞风险？ | 动态目标跟踪、运动预测、实时避障 |
-| Socially Aware Navigation | 机器人的行为是否符合社会规范？ | 个人空间、群体空间、运动自然性 |
-| Interactive Social Navigation | 如何与人协同解决通行冲突？ | 意图表达、主动让行、协商通行、双向预测 |
+| Geometric Navigation | 环境是否存在几何可通行空间？ | 建图定位、全局规划、静态避障 |
+| Dynamic Obstacle Avoidance | 未来一段时间内是否存在碰撞风险？ | 动态目标跟踪、轨迹预测、实时避障 |
+| Socially Aware Navigation | 机器人的轨迹与速度是否符合社会规范？ | 个人空间建模、群体空间规避、运动自然性 |
+| Interactive Social Navigation | 如何与行人协同化解通行冲突？ | 意图表达、主动让行、通行协商、双向交互预测 |
 
- 
 <div class="mermaid" style="display: flex; justify-content: center; width: 90%; margin: 0 auto;">
 graph TD
     classDef default fill:#fff,stroke:#333,stroke-width:1px,color:#000,rx:2,ry:2;
@@ -57,108 +59,106 @@ graph TD
     C --- C1[个人空间与社会规范]
     D --- D1[双向预测与通行协商]
 </div>
- 
 
 *图 1. 从传统几何导航到交互式社交导航的能力演进（本文归纳）。*
 
-这里的层次划分用于说明算法能力的演进，并不是学术界统一的术语分级。Human-Aware Navigation、Socially Aware Navigation、Socially Compliant Navigation 等术语在不同论文中存在一定重叠。
+上述四层划分主要用于厘清算法能力的演进脉络，并非学术界统一的术语标准。在现有文献中，Human-Aware Navigation、Socially Aware Navigation 与 Socially Compliant Navigation 等术语的边界往往存在一定重叠。
 
 ## 1.2 社交式导航的研究体系
 
-Singamaneni 等人在 IJRR 2024 发表了综述 [A Survey on Socially Aware Robot Navigation: Taxonomy and Future Challenges][r1]，从机器人类型、规划与决策、情境感知与评估、评价方法及工具四个维度梳理该领域。另一篇综述 [Bridging Requirements, Planning, and Evaluation][r2] 则从需求出发，将人类物理安全、感知安全、运动自然性和社会规范遵循作为主要研究维度。
+Singamaneni 等人在 IJRR 2024 发表的综述 [A Survey on Socially Aware Robot Navigation: Taxonomy and Future Challenges](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1177%2F02783649241230562)，系统梳理了近十年该领域的研究进展，并从机器人形态、规划与决策方法、情境感知与理解、评价体系及工具四个维度建立了多维分类框架。同年，Karwowski 等人在 Sensors 发表的综述 [Bridging Requirements, Planning, and Evaluation: A Review of Social Robot Navigation](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.3390%2Fs24092794) 则从用户研究出发，将物理安全、感知安全（Perceived Safety）、运动自然性与社会规范遵循作为核心需求，打通了“需求—算法—评测”之间的映射关系。
 
-从具身导航算法角度，可以将研究问题进一步归纳为以下五个相互关联的模块：
+从具身导航系统的模块划分来看，社交式导航可进一步拆解为五个紧密耦合的子问题：
 
-- **Social Perception**：理解人的位置、速度、朝向、行为以及群体关系。
-- **Social Spatial Modeling**：建立动态个人空间、群体空间及社会可通行性模型。
-- **Interaction-aware Prediction**：预测人的未来运动及其对机器人动作的响应。
-- **Social Decision Making**：选择主动通行、礼让、等待、协商或绕行等行为。
-- **Social Motion Planning and Control**：生成符合运动学、安全约束及社会规范的运动轨迹。
+* **Social Perception（社会感知）**：估计行人的位置、速度、朝向、状态不确定性、行为意图及群体关系。
+* **Social Spatial Modeling（社会空间建模）**：构建动态个人空间、群体交互空间及场景级社会可通行性模型。
+* **Interaction-aware Prediction（交互式预测）**：预测行人未来轨迹，以及行人对机器人不同候选动作的可能响应。
+* **Social Decision Making（社会化决策）**：在直接通行、主动礼让、低速试探、通行协商、等待或绕行之间做出合理切换。
+* **Social Motion Planning and Control（社会化运动规划与控制）**：在满足底盘运动学与物理安全约束的同时，生成平滑、可理解且符合社会规范的轨迹。
 
-其中，物理安全与社会舒适度需要区别对待。机器人没有发生碰撞，并不意味着人一定感到安全；同时，也不能因为社会舒适距离在狭窄空间内难以满足，就取消必要的物理安全约束。
+在系统设计中，必须严格区分**物理安全（Physical Safety）与**社会舒适度（Social Comfort）。一方面，无碰撞只是底线，并不等同于行人感到安全或舒适；另一方面，即使在狭窄通道中难以维持理想的社会舒适距离，也绝不能以削弱或放宽物理安全约束作为代价。
 
 # 2. 社会感知与社会空间建模
 
-## 2.1 Social Perception：从障碍物到 Human State
+## 2.1 Social Perception：从动态障碍物到 Human State
 
-对于传统动态避障，行人的位置、速度及障碍物尺寸通常是最重要的输入。社交式导航则需要更丰富的人体状态表达，例如：
+在传统动态避障中，行人的位置、速度与外接轮廓通常足以支撑基本避碰；而在社交式导航中，感知模块需要输出更具语义与不确定性表征的人体状态（Human State）：
 
 $$
-\mathcal H_i=\{p_i,v_i,\theta_i,\Sigma_i,z_i,g_i\}
+\mathcal{H}_i = \{p_i, v_i, \theta_i, \Sigma_i, z_i, g_i\}
 $$
 
-其中，$p_i$、$v_i$ 和 $\theta_i$ 分别表示位置、速度及人体朝向；$\Sigma_i$ 表示状态估计的不确定性；$z_i$ 表示行为状态或意图的概率分布；$g_i$ 表示可能的群体归属。
+其中，$p_i$、$v_i$ 与 $\theta_i$ 分别表示第 $i$ 个行人的位置、速度与身体朝向；$\Sigma_i$ 为状态估计协方差（表征感知不确定性）；$z_i$ 表示行为状态或通行意图的概率分布；$g_i$ 表示其所属的群体标识。
 
-| 感知信息 | 实现方式 | 导航中的作用 |
+| 感知信息 | 常见实现方式 | 在社交导航中的作用 |
 | --- | --- | --- |
-| 人体位置与速度 | LiDAR / RGB-D 检测、MOT、Kalman Filter | 碰撞预测与运动跟踪 |
-| 身体朝向 | 视觉姿态估计、3D 人体方向估计 | 非对称个人空间、通行方向判断 |
-| 运动意图 | 历史轨迹、减速与侧移特征 | 判断潜在让行或横穿行为 |
-| 注意力线索 | 头部朝向、视线估计 | 辅助判断人是否注意到机器人 |
-| 群体关系 | 相对位置、人体朝向、时序关联 | 避免不必要地穿越交谈群体 |
+| 人体位置与速度 | LiDAR / RGB-D 检测、多目标跟踪、Kalman Filter | 碰撞风险预测与连续状态跟踪 |
+| 身体朝向 | 视觉人体姿态估计、3D 朝向估计 | 构建非对称个人空间、判别通行方向 |
+| 运动意图 | 历史轨迹特征、减速与侧移模式识别 | 辅助判断潜在让行、停步或横穿行为 |
+| 注意力线索 | 头部朝向、视线方向估计 | 评估行人是否已注意到机器人 |
+| 群体关系 | 相对距离、身体朝向一致性、时序关联 | 识别交谈或同行群体，避免贸然穿行 |
 
-工程上建议首先实现稳定的人体检测、跟踪与速度估计，再逐步引入视觉朝向及群体识别。需要注意，头部朝向不等同于真实注意力，减速也不必然表示愿意让行。这些信息应该作为带有置信度的行为线索，而非确定性结论。
+在工程落地节奏上，建议优先确保人体检测、跨帧跟踪与速度估计的稳定性及低延迟，再逐步叠加视觉朝向与群体识别。尤其需要注意，**头部朝向不等同于真实注意力，短时减速也不必然代表愿意让行**——这类语义线索应作为带有置信度的概率输入，而非触发激进动作的确定性条件。
 
 ## 2.2 Proxemics：个人空间建模
 
-Proxemics（空间关系学）关注人与人之间的空间距离及其社会意义。Edward T. Hall 在《The Hidden Dimension》（1966）中讨论了不同的交往距离，后续机器人导航研究将这类概念引入 Human-Robot Interaction。
+Proxemics（空间关系学）源于 Edward T. Hall 在《The Hidden Dimension》（1966）中对人际交往距离的经典研究，后续被广泛引入人机交互与社交导航中。
 
-最简单的方法是围绕人体建立同心圆形代价；更合理的方式是考虑人的朝向与运动状态，建立动态、非对称的个人空间。2026 年的综述 [Advancing a Taxonomy of Proxemics for Socially Aware Robot Navigation][r3] 进一步从 Human、Robot、Environment 与 Context 四个维度归纳影响个人空间的因素。
+早期的工程实现常围绕行人绘制静态同心圆代价，但真实的人际舒适区具有明显的方向性、速度相关性与场景依赖性。Nahum 等人在 2026 年发表的综述 [Advancing a Taxonomy of Proxemics for Socially Aware Robot Navigation](https://www.google.com/search?q=https%3A%2F%2Fpmc.ncbi.nlm.nih.gov%2Farticles%2FPMC13248410%2F)（Frontiers in Robotics and AI）综合了 2020—2025 年间的 39 项实证研究，将影响个人空间形态与尺度的变量系统归纳为 **Human、Robot、Environment 与 Context** 四个维度，强调个人空间模型必须从静态几何假设转向动态、情境自适应的表征。
 
-一种适合局部规划器的建模方式是非对称高斯社会代价（Anisotropic Gaussian Social Cost）。设机器人位置为 $p_r$，将其转换到第 $i$ 个人体的局部坐标系：
-
-$$
-q_i=R(-\theta_i)(p_r-p_i)=[x_i,y_i]^T.
-$$
-
-构建个人空间代价：
+面向局部轨迹规划器，一种简洁且易于工程调参的建模方式是**非对称高斯社会代价（Anisotropic Gaussian Social Cost）**。设机器人当前位置为 $p_r$，将其变换至第 $i$ 个行人的局部坐标系：
 
 $$
-C_i(q_i)=A_i\exp\left[-\frac{1}{2}\left(\frac{x_i^2}{\sigma_{x,i}^2}+\frac{y_i^2}{\sigma_{y,i}^2}\right)\right],
+q_i = R(-\theta_i)(p_r - p_i) = [x_i, y_i]^T.
 $$
 
-其中，前后方向可以使用不同尺度：
+对应的个人空间代价可定义为：
 
 $$
-\sigma_{x,i}=\begin{cases}
-\sigma_{front,i}, & x_i\geq 0,\\
-\sigma_{rear,i}, & x_i<0.
+C_i(q_i) = A_i \exp\left[-\frac{1}{2}\left(\frac{x_i^2}{\sigma_{x,i}^2} + \frac{y_i^2}{\sigma_{y,i}^2}\right)\right],
+$$
+
+其中，行人前后方向采用非对称尺度（通常前方舒适区大于后方，且随行人行进速度拉伸）：
+
+$$
+\sigma_{x,i} = \begin{cases}
+\sigma_{\text{front},i}, & x_i \geq 0, \\
+\sigma_{\text{rear},i}, & x_i < 0.
 \end{cases}
 $$
 
-多个行人的社会代价可使用求和、最大值或其他有界聚合方式：
+对于多行人场景，可采用加权求和、最大值或其他有界聚合方式形成总社会代价：
 
 $$
-C_{social}(p_r)=\sum_i w_i C_i(q_i).
+C_{\text{social}}(p_r) = \sum_i w_i C_i(q_i).
 $$
 
-高斯尺度及权重可依据行人速度、朝向可信度、机器人形态与场景进行调整。该公式是本文给出的通用建模示例，不是特定论文的唯一实现。
+实际部署中，高斯尺度与权重可根据行人速度、朝向置信度、机器人尺寸及场景宽度动态调节（上述公式为本文给出的通用建模范式，并非特定论文的唯一实现）。
 
-需要特别注意，社会代价地图与物理碰撞地图应当分离。前者主要用于轨迹偏好及舒适度优化，后者必须考虑机器人真实 footprint、人体轮廓、感知误差与制动能力。不能为了通过窄道而缩小人体实体占据区域。
+**核心工程原则**：社会代价地图（Social Costmap）必须与物理碰撞地图（Physical Collision Map）解耦。前者作为软代价引导轨迹偏好与舒适度优化，后者则严格依据机器人真实 footprint、人体轮廓、感知误差与制动能力构建硬约束——绝不能为了强行穿过窄道而缩减人体实体占据区域。
 
 ## 2.3 Social Force Model：社会力模型
 
-Helbing 与 Molnár 在 1995 年提出 [Social Force Model][r4]，使用物理启发式模型描述行人运动。其简化形式为：
+Helbing 与 Molnár 在 1995 年提出的 [Social Force Model](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1103%2FPhysRevE.51.4282) 以物理学类比描述人群动力学，其经典简化形式为：
 
 $$
-\dot v_i=\frac{v_i^{des}-v_i}{\tau_i}+\sum_{j\ne i}f_{ij}+\sum_w f_{iw},
+\dot{v}_i = \frac{v_i^{\text{des}} - v_i}{\tau_i} + \sum_{j \ne i} f_{ij} + \sum_w f_{iw},
 $$
 
-其中，第一项描述行人向期望速度收敛的趋势，其余项分别描述其他行人与墙体对其运动的影响。典型的排斥项可以表示为：
+第一项驱动行人以松弛时间 $\tau_i$ 收敛至期望速度 $v_i^{\text{des}}$，后两项分别刻画其他行人与墙体/障碍物施加的排斥力。典型的行人间排斥力可写作：
 
 $$
-f_{ij}=A_i\exp\left(\frac{r_{ij}-d_{ij}}{B_i}\right)n_{ij}.
+f_{ij} = A_i \exp\left(\frac{r_{ij} - d_{ij}}{B_i}\right) n_{ij}.
 $$
 
-社会力模型可以用于人群仿真、短期运动预测及局部规划代价构建。其优点是计算开销较低，缺点是较难单独解释复杂的通行协商、注意力及社会关系，同时其参数需要针对场景校准。
+社会力模型计算轻量，常用于人群仿真、短期运动预测及局部规划排斥势场。但其固有局限在于参数高度依赖场景标定，且难以刻画注意力缺失、主动礼让或复杂通行协商等高层社会行为。
 
 ## 2.4 F-Formation：群体社会空间
 
-当多个人面对面交谈时，人与人之间虽然可能存在几何上的通行空间，但该区域属于群体交互的一部分。F-Formation 可以通过人的相对位置和身体朝向描述群体构型及共同交往空间（O-space）。
+当两名或多名行人面对面交谈时，人与人之间虽然可能存在满足机器人尺寸的几何缝隙，但该区域属于群体的共享交互空间（O-space）。基于 F-Formation 理论，可通过行人的相对位置与身体朝向识别此类交谈构型。
 
-因此，社会地图除了人体个人空间，还应包含群体交往区域。对于银行大厅、酒店大堂等场景，机器人应优先从交谈群体外侧绕行，而不是简单选择两个人之间最短的几何路径。
+因此，完整的社会空间地图不仅应包含个体个人空间，还应纳入群体交互空间。在银行大厅、酒店大堂或展厅等场景中，机器人应优先从交谈群体外侧绕行，而非机械地选择穿越两人之间的最短几何路径。
 
- 
 <div class="mermaid" style="display: flex; justify-content: center; width: 90%; margin: 0 auto;">
 graph TD
     classDef default fill:#fff,stroke:#333,stroke-width:1px,color:#000,rx:2,ry:2;
@@ -175,46 +175,42 @@ graph TD
     H --> J[Social Motion Planner]
     I --> J
 </div>
- 
 
-*图 2. 社会感知及社会空间建模流程（本文设计）。*
+*图 2. 社会感知与社会空间建模流程（本文设计）。*
 
 # 3. 行人运动预测与人机双向交互
 
 ## 3.1 从 Trajectory Prediction 到 Interaction-aware Prediction
 
-常见行人轨迹预测算法包括 Constant Velocity / Kalman Filter、Social-LSTM、Social-GAN、Trajectron++ 以及基于 Transformer、Diffusion 的多模态预测方法。它们可以建模行人之间的交互和未来轨迹的不确定性。
-
-若预测过程不考虑机器人未来动作，则可以写为：
+主流的行人轨迹预测方法涵盖 Constant Velocity / Kalman Filter、Social-LSTM、Social-GAN、Trajectron++，以及近年来基于 Transformer 与 Diffusion 的多模态生成式预测模型。这类方法主要针对行人之间的交互进行建模，其条件分布可表示为：
 
 $$
-P(Y_H\mid H_t,M),
+P(Y_H \mid H_t, M),
 $$
 
-其中，$H_t$ 表示历史观测，$M$ 表示地图，$Y_H$ 表示行人未来轨迹集合。
+其中，$H_t$ 为历史观测，$M$ 为环境地图，$Y_H$ 为行人的未来轨迹集合。
 
-但在迎面会车、窄道通行或交叉穿越时，人的运动也会受到机器人行为的影响。更值得研究的是 Action-conditioned Human Prediction：
+但在迎面会车、窄道错身或十字路口交汇时，人的未来轨迹并非独立于机器人之外。规划器真正需要的是**动作条件化人体响应预测（Action-conditioned Human Prediction）**：
 
 $$
-P(Y_H\mid H_t,M,U_R),
+P(Y_H \mid H_t, M, U_R),
 $$
 
-即将机器人候选控制序列 $U_R$ 作为条件，预测人可能产生的响应。机器人停下、向左侧避让或继续低速前进，对应的行人响应分布可能完全不同。
+即给定机器人候选控制序列 $U_R$，预测行人随之产生的响应分布。机器人选择原地停等、主动靠右礼让还是低速向前试探，往往会诱导行人走向截然不同的轨迹模态。
 
-Trautman 等人在 [Unfreezing the Robot（IROS 2010）][r5] 及其 [IJRR 2015 扩展工作][r6] 中讨论了经典的 Freezing Robot Problem：当规划器认为所有前进路径都存在风险时，机器人可能在密集人群中停滞。作者使用 Interacting Gaussian Processes（IGP）建模人与机器人轨迹之间的相互依赖，为交互式导航提供了重要的早期研究基础。
+这一问题的经典根源正是 Trautman 与 Krause 在 [Unfreezing the Robot（IROS 2010）](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1109%2FIROS.2010.5654369) 及其 [IJRR 2015 扩展研究](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1177%2F0278364914557874) 中揭示的 **Freezing Robot Problem（机器人冻结问题）**：当规划器将人群视为不受自身影响的独立动态障碍时，在密集人群中所有前进路径均可能被判定为高风险，导致机器人彻底停滞。作者通过 Interacting Gaussian Processes（IGP）联合建模人与机器人的轨迹相关性，奠定了交互式社交导航的理论基石。
 
 ## 3.2 合作意图与多模态预测
 
-对于窄道通行，可将人的未来行为抽象为继续行走、减速、侧移让行、停留及未知等模式，并根据观测更新模式概率。一个简单的混合分布模型为：
+聚焦窄道会车场景，可将行人的短期响应抽象为有限个语义模态——例如继续直行、减速观望、侧移让行、原地停留及未知异常——并结合实时观测不断更新各模态的后验权重：
 
 $$
-P(Y_H\mid H_t,M,U_R)=\sum_{k=1}^{K}\pi_k P_k(Y_H\mid H_t,M,U_R),
-\qquad \sum_k\pi_k=1.
+P(Y_H \mid H_t, M, U_R) = \sum_{k=1}^{K} \pi_k P_k(Y_H \mid H_t, M, U_R),
+\qquad \sum_k \pi_k = 1.
 $$
 
-工程上可以先采用常速度预测与规则生成的多个响应假设，再通过真实人机交互数据学习概率权重及更复杂的轨迹分布。规划器应同时考虑不合作与不确定模式，而不能直接假定人一定会为机器人让路。
+工程落地上可采取渐进路线：初期以常速度模型叠加规则生成的典型响应假设（如让行/不让行双分支），后期再依托真实人机交互数据学习模态概率与多模态轨迹分布。需要强调的是，**规划器必须在决策中显式保留“不合作”与“高不确定性”分支，绝不能乐观假设行人一定会主动让路**。
 
- 
 <div class="mermaid" style="display: flex; justify-content: center; width: 90%; margin: 0 auto;">
 graph TD
     classDef default fill:#fff,stroke:#333,stroke-width:1px,color:#000,rx:2,ry:2;
@@ -231,165 +227,159 @@ graph TD
     G --> H[观测真实人体响应]
     H --> A
 </div>
- 
 
 *图 3. 基于机器人候选动作的人机双向预测与决策闭环（本文设计）。*
 
 # 4. 社会化规划与运动控制算法
 
-现有社交式导航算法大体可以按照社会代价建模、速度空间避障、轨迹优化、交互式联合优化、学习型策略等路线进行理解。各类方法并不互斥，在实际系统中通常需要组合使用。
+现有社交式导航算法大致沿五条技术脉络演进：社会代价与弹性带优化、速度空间互惠避障、交互式双层优化、Social MPC / MPPI，以及基于强化学习/基础模型的学习型与混合式架构。在工程系统中，这些路线并非互斥，往往需要优势互补。
 
 ## 4.1 Social Costmap 与 Social Elastic Band
 
-最直接的实现方式是在传统 Costmap 上增加人体个人空间及群体空间代价，并由局部规划器优化轨迹。其优势是容易集成到现有导航框架，缺点是单纯修改代价地图无法充分表达主动通行和双向协商。
+最平滑的工程切入点是在现有 Costmap 中叠加个人空间与群体空间软代价，再交由局部规划器优化轨迹。该方法改造成本低、易于集成，但局限在于单纯修改静态/瞬时代价层，难以表达人机双向协商与主动通行意图。
 
-Pérez 等人的 [Social Elastic Band with Prediction and Anticipation][r7]（2024 年在线发表）基于 SNAPE 框架，在社会弹性带轨迹优化中引入人体运动预测，并依据人与规划轨迹之间的关系调节前进速度。该工作结合了社会空间、轨迹优化与速度管理，具有较明确的传统导航改造价值。
+Pérez 等人提出的 [Social Elastic Band with Prediction and Anticipation](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1007%2Fs12369-024-01135-z)（International Journal of Social Robotics，2024 年在线发表）依托 SNAPE 框架，在社会弹性带轨迹优化中区分人与普通障碍物，引入行人运动预测，并根据人与规划轨迹的接近程度自适应调节前进速度，为传统局部规划器的渐进式改造提供了清晰参考。
 
-此外，[CoHAN / HATEB][r8]（Cooperative Human-Aware Navigation / Human-Aware Timed Elastic Band）将人机共同通行建模为协作活动，提供基于 ROS 导航栈的开源实现，适合作为传统 2D 导航系统的对比基线。
+另一代表性开源基线是 Singamaneni 等人开发的 [CoHAN / HATEB](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fsphanit%2FCoHAN_Planner)（Cooperative Human-Aware Navigation / Human-Aware Timed Elastic Band）。该系统基于 ROS 导航栈构建，将人机协同通行建模为上下文自适应的多模式规划问题，非常适合作为传统 2D 导航框架升级时的对照基线。
 
 ## 4.2 Velocity Obstacle 与 ORCA
 
-[ORCA（Optimal Reciprocal Collision Avoidance）][r9] 在速度空间中描述潜在碰撞风险，并假设两个智能体共同承担避碰责任。在理想模型下，可通过约束优化获得接近期望速度的安全速度：
+[ORCA（Optimal Reciprocal Collision Avoidance）](https://www.google.com/search?q=https%3A%2F%2Fgamma-web.iacs.umd.edu%2FORCA%2F) 在速度空间中构造线性半平面约束，假设相邻智能体共同分担避碰责任，并通过二次规划求解最接近期望速度的无碰速度：
 
 $$
-v_R^*=\arg\min_{v_R\in\mathcal V_{feasible}}\|v_R-v_{pref}\|^2.
+v_R^* = \arg\min_{v_R \in \mathcal{V}_{\text{feasible}}} \|v_R - v_{\text{pref}}\|^2.
 $$
 
-这里的可行速度集合由多个 ORCA 半平面及机器人运动能力共同决定。经典 ORCA 的安全性质依赖其模型假设；真实行人不一定遵循互惠规则，差分轮机器人也不能执行任意平面速度。因此，ORCA 更适合作为交互运动模型或候选速度生成器，而不能直接取代真实机器人的独立安全机制。
+其中，可行速度集合 $\mathcal{V}_{\text{feasible}}$ 由所有 ORCA 半平面与机器人动力学约束的交集构成。经典 ORCA 的无碰性质高度依赖“互惠假设”与全向速度模型；而在真实场景中，行人未必配合避让，差分轮机器人也无法瞬时执行任意平面速度向量。因此，在工程上 ORCA 更适合作为交互运动模型或候选动作先验，而不宜直接充当真机的唯一安全防线。
 
 ## 4.3 SICNav：基于双层优化的交互式导航
 
-[SICNav: Safe and Interactive Crowd Navigation Using Model Predictive Control and Bilevel Optimization][r10]（T-RO 2024）与本文关注的主动通行高度相关。
+Samavi 等人的 [SICNav: Safe and Interactive Crowd Navigation Using Model Predictive Control and Bilevel Optimization](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2310.10982)（IEEE T-RO 2024）与本文关注的“主动通行与人机双向影响”高度契合。
 
-传统 MPC 往往先预测人体轨迹，再将其作为已知动态障碍物进行避障优化。SICNav 则将人类的 ORCA 行为模型嵌入机器人 MPC，使人的预测轨迹能够随机器人候选轨迹改变。其基本思想可以抽象为：
+传统 MPC 通常将“轨迹预测”与“规划优化”单向串联，默认行人轨迹不受机器人未来决策影响。SICNav 则将行人的 ORCA 避碰行为嵌入机器人非线性 MPC 的下层约束，通过双层优化（Bilevel Optimization）联合求解机器人控制与人群响应，并利用 KKT 条件将其转化为单层非线性规划问题进行实时求解。其核心结构可抽象为：
 
 $$
 \begin{aligned}
-\min_{U_R,Y_H}\quad &J_R(U_R,Y_H)\\
-\mathrm{s.t.}\quad &X_{R,t+1}=f_R(X_{R,t},u_t),\\
-&Y_H\in\arg\min_Y J_H(Y;X_R),\\
-&g_{safe}(X_R,Y_H)\geq0.
+\min_{U_R, Y_H} \quad & J_R(U_R, Y_H) \\
+\mathrm{s.t.} \quad & X_{R,t+1} = f_R(X_{R,t}, u_t), \\
+& Y_H \in \arg\min_{Y} J_H(Y; X_R), \\
+& g_{\text{safe}}(X_R, Y_H) \geq 0.
 \end{aligned}
 $$
 
-上层负责机器人规划，下层描述人在候选机器人动作下的预测行为。上述公式是对双层优化思想的概括，实际求解形式以原论文为准。
+其中，上层优化机器人任务与安全目标，下层刻画行人在机器人候选轨迹影响下的响应行为（上式为双层思想的抽象表达，具体松弛与 KKT 推导参见原论文）。
 
-后续 [SICNav-Diffusion][r11]（RA-L 2025）进一步引入扩散模型产生多模态人群运动预测，并结合双层 MPC 对预测和机器人规划进行联合优化。两项工作共享[开源代码][r12]，值得优先开展算法复现。
+后续工作 [SICNav-Diffusion](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2503.08858)（IEEE RA-L 2025）进一步引入扩散模型生成多模态人群轨迹先验，并结合双层 MPC 完成交互式联合优化。两项工作共享同一[开源代码库](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fsepsamavi%2Fsafe-interactive-crowdnav)（且最新版本已集成 Acados 求解器以支持实时运行），非常值得作为核心交互规划算法优先复现。
 
-**这一类方法的重要意义在于：规划与预测不再是单向串联关系，而是通过优化显式考虑人机运动的相互影响。** 其局限则在于计算开销、人体响应模型准确性及不确定条件下的安全验证。
+**该路线的核心启示在于：打破预测与规划的单向割裂，在优化层面显式建模“我动一步、人会如何响应”。** 其落地瓶颈则集中在非线性求解的实时性、人群响应模型的失配风险，以及高不确定性场景下的安全边界保障。
 
 ## 4.4 Social MPC / MPPI
 
-对于已有 MPC 或 MPPI 的机器人，可以在局部轨迹优化中引入社会舒适度、预测风险及运动可理解性。以下为本文建议的统一代价表达：
+对于已具备 MPC 或 MPPI 局部规划器的移动机器人，可将社会舒适度、预测碰撞风险与运动可理解性统一纳入滚动时域代价函数（以下为本文建议的统一代价形式）：
 
 $$
 \begin{aligned}
-J(U_R)=\sum_{t=0}^{T-1}\big(&w_g J_{goal,t}+w_p J_{path,t}\\
-&+w_s J_{social,t}+w_h J_{risk,t}\\
-&+w_m J_{motion,t}+w_l J_{legibility,t}\big).
+J(U_R) = \sum_{t=0}^{T-1} \Big( & w_g J_{\text{goal},t} + w_p J_{\text{path},t} \\
+& + w_s J_{\text{social},t} + w_h J_{\text{risk},t} \\
+& + w_m J_{\text{motion},t} + w_l J_{\text{legibility},t} \Big).
 \end{aligned}
 $$
 
-| 代价项 | 作用 |
+| 代价项 | 核心作用 |
 | --- | --- |
-| Goal / Path Cost | 目标推进及全局路径一致性 |
-| Social Cost | 动态个人空间、群体空间及场景规范 |
-| Human Risk Cost | 未来占据概率及预测碰撞风险 |
-| Motion Cost | 速度、加速度及 jerk 平滑性 |
-| Legibility Cost | 通行方向稳定性与运动意图可理解性 |
+| Goal / Path Cost | 引导目标推进并保持与全局路径的一致性 |
+| Social Cost | 约束动态个人空间、群体交互空间及场景规范 |
+| Human Risk Cost | 惩罚未来人体占据概率与预测碰撞风险 |
+| Motion Cost | 保证速度、加速度及加加速度（jerk）平滑 |
+| Legibility Cost | 维持通行侧别稳定性，增强运动意图的可理解性 |
 
-对于 MPPI，可以基于候选控制序列滚动预测未来轨迹，再依据上述代价进行采样加权优化。这里特别需要将不可接受的物理碰撞风险从普通软代价中独立出来，通过可行性检查、安全屏障或控制过滤器处理。
+在 MPPI 框架下，可通过并行采样候选控制序列、滚动推演人机轨迹并加权更新最优控制。需要特别强调，**不可接受的物理碰撞风险必须从软代价中剥离**，交由独立的可行性检查、安全屏障或底盘安全过滤器兜底。
 
-例如，可将 Control Barrier Function（CBF）用于满足特定安全集合的控制过滤：
+例如，可借助 Control Barrier Function（CBF）在控制层实施安全过滤：
 
 $$
-\mathcal C=\{x:h(x)\geq0\},\qquad \dot h(x,u)+\alpha(h(x))\geq0.
+\mathcal{C} = \{x : h(x) \geq 0\}, \qquad \dot{h}(x, u) + \alpha(h(x)) \geq 0.
 $$
 
-但 CBF 的安全结论依赖系统模型、相对阶、状态误差、可行控制集合等条件，不能仅凭引入一个 CBF 代价项就认为系统安全。实际系统仍需考虑制动能力、传感器覆盖及独立保护机制。
+但必须清醒认识到，CBF 的前向不变性严格依赖动力学模型精度、相对阶、状态估计误差及可行控制集合等前提，绝不能将“加入了 CBF 项”等同于系统绝对安全；真机部署仍需结合实测制动能力、传感器盲区覆盖及独立急停保护。
 
 ## 4.5 强化学习与模仿学习
 
-| 方法 | 核心思路 | 主要价值 |
+| 方法 | 核心思路 | 主要参考价值 |
 | --- | --- | --- |
-| CADRL | 深度强化学习学习人群避障策略 | 经典学习型导航基线 |
-| SARL | 使用注意力聚合周围行人的交互信息 | 多人动态环境决策 |
-| SACSoN | 基于真实人机交互数据学习减少人类行为扰动 | 社会化行为学习 |
-| SoNIC | 自适应保形推断与约束强化学习 | 预测不确定性及安全策略学习 |
+| CADRL | 深度强化学习求解双人及多人人群避障 | 经典学习型社交导航基线 |
+| SARL | 引入自注意力机制聚合多行人交互特征 | 多人密集动态环境交互决策 |
+| SACSoN | 基于反事实扰动最小化，从真实数据学习无扰通行 | 真实人机交互数据与行为学习 |
+| SoNIC | 融合自适应保形推断（ACI）与约束强化学习（CRL） | 预测不确定性量化与分布外安全泛化 |
 
-其中，[SACSoN: Scalable Autonomous Control for Social Navigation][r13]（RA-L 2024）提出利用反事实思想减少机器人对行人正常行为的干扰。其 HuRoN 数据包含约 75 小时、58 km 的自主导航记录及超过 4000 次人机交互，适合研究真实环境中的行为学习。
+其中，Hirose 等人的 [SACSoN: Scalable Autonomous Control for Social Navigation](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2306.01874)（IEEE RA-L 2024，ICRA 2024 展示）提出以“反事实扰动（Counterfactual Perturbation）”度量机器人对行人正常行为的干扰——即“如果机器人未侵入该空间，行人原本会如何行走”，并仅依托单目/全景 RGB 视觉训练最小化该扰动的控制策略。其配套构建的 HuRoN 数据集在 3 栋大学建筑的 5 类室内环境中采集了约 75 小时、58 km 的自主导航数据及超过 4,000 次真实人机交互，为无扰型社交策略研究提供了宝贵基准。
 
-[SoNIC][r14] 则将 Adaptive Conformal Inference（ACI）与 Constrained Reinforcement Learning（CRL）相结合，以预测不确定性辅助约束策略学习。这类方法具有较强的研究潜力，但在感知失效、分布外行为及仿真到真实环境迁移等情况下，仍需要确定性的安全保护层。
+Yao 等人的 [SoNIC](https://www.google.com/search?q=https%3A%2F%2Fsonic-social-nav.github.io%2F) 则将自适应保形推断（Adaptive Conformal Inference, ACI）引入约束强化学习（CRL），利用动态校准的预测不确定性边界约束策略学习，并已在基于 ROS 2 的麦克纳姆轮真机上完成部署验证。这类学习方法在复杂交互与分布外（OOD）鲁棒性上颇具潜力，但面对感知失效与 Sim2Real 鸿沟时，依然离不开确定性的底层安全保护层。
 
 ## 4.6 Foundation Model 与学习—优化混合架构
 
-[SocialNav: Training Human-Inspired Foundation Model for Socially-Aware Embodied Navigation][r15]（CVPR 2026 Oral）将视觉语义理解与动作生成结合，通过 Brain-Action 分层机制学习社会规范及社会可通行区域，并使用 SAFE-GRPO 进一步优化社会规范遵循。项目构建了约 700 万样本的 SocNav Dataset。
+Chen 等人在 CVPR 2026 Oral 发表的 [SocialNav: Training Human-Inspired Foundation Model for Socially-Aware Embodied Navigation](https://www.google.com/search?q=https%3A%2F%2Famap-eai.github.io%2FSocialNav%2F) 探索了具身导航基础模型路线。该工作设计了分层“Brain-Action”架构，将高层社会规范推理（含思维链解释与社会可通行区域预测）与底层轨迹生成打通，并提出流式强化学习框架 SAFE-GRPO 显式奖励社会合规行为。项目构建了包含约 700 万样本的 SocNav Dataset（由 Cognitive Activation Dataset 与涵盖网络视频、仿真及真机的 Expert Trajectories Pyramid 组成），在评测中相较 SOTA 基线取得了 +38% 成功率与 +46% 社会合规率提升。这类方法显著增强了机器人对语义级社会规范（如人行道、非侵入区域）的理解，但语义推理本身并不能替代近距离的动态博弈与高频安全控制。
 
-该方向使机器人有机会理解传统几何地图无法表达的场景约束，例如人行区域、社会通行规范及语义上的可通行性。但语义理解能力并不等同于近距离人机协商能力，仍需结合人体动态预测与实时安全控制。
+另一条更贴近运动规划工程落地的混合路线，是 Mizuta 与 Leung 在 ICRA 2026 提出的 [Unified Generation-Refinement Planning](https://www.google.com/search?q=https%3A%2F%2Fcfm-mppi.github.io%2F)（CFM-MPPI）。该框架在学习生成与采样优化之间构建了**双向信息交换闭环**：一方面，由奖励引导的条件流匹配（Reward-guided Conditional Flow Matching, CFM）生成高质量、多模态的候选轨迹先验，克服 MPPI 易陷入局部最优的痛点；另一方面，经 MPPI 严格约束精细化后的最优轨迹会反向热启动（warm-start）下一拍的 CFM 生成，从而兼顾多模态探索、实时适应性与显式安全约束。
 
-另一个更接近传统运动规划的方向是 Mizuta 与 Leung 的 [Unified Generation-Refinement Planning][r16]（ICRA 2026）。该工作将 Conditional Flow Matching（CFM）与 MPPI 相结合，利用生成模型提出候选控制序列，再通过采样式 MPC 进行约束优化与轨迹精细化。
-
-对于实际具身导航系统，这类分层或混合方案值得关注：学习模型负责提供语义理解、行为先验或候选轨迹，传统规划器负责运动学约束、实时控制和安全校验。
+面向真实移动机器人系统，这类“**学习先验 + 传统优化 + 独立安全校验**”的混合范式极具工程吸引力：让学习模型擅长处理语义理解、社会规范与多模态行为先验，让优化控制器与安全护盾牢牢把控运动学可行性与物理安全底线。
 
 # 5. 重点专题：窄道主动通行、低速试探与通行协商
 
 ## 5.1 为什么机器人会陷入通行死锁？
 
-假设机器人与行人在窄走廊内迎面相遇。传统导航系统可能在行人进入障碍物膨胀区域后立即停车；当行人向一侧移动时，机器人重新规划；若双方再次同时调整方向，可能产生反复振荡。
+设想机器人与行人在狭窄走廊内迎面相遇：传统导航系统在行人步入障碍物膨胀区后即刻触发停车；待行人向一侧避让时，机器人重新规划；若双方恰好同时朝同一侧调整航向，便会陷入反复急停与左右摇摆。
 
-这里实际存在三类不同的问题：
+从机理上看，这一现象实际上混杂了三类不同问题：
 
-- **Freezing Robot Problem**：预测中没有可行前进轨迹，机器人长期停车。
-- **Reciprocal Dance / Oscillation**：人与机器人同时反复改变避让方向。
-- **Negotiation Deadlock**：双方的通行意图不清楚，相互等待或无法达成协作。
+* **Freezing Robot Problem（冻结问题）**：规划器认为所有前进轨迹均存在碰撞风险，机器人长期停滞不前。
+* **Reciprocal Dance / Oscillation（互惠振荡）**：人与机器人缺乏明确的侧别共识，同时反复切换避让方向。
+* **Negotiation Deadlock（协商死锁）**：双方均不清楚对方是否打算先通行，陷入互相观望。
 
-此外，如果通道本身不存在满足机器人及人体安全净空的空间，则属于真实的几何不可通行问题，不能通过减小社会代价或调整策略来消除。
+此外还需区分一种硬约束情形：若通道净宽本身不足以同时容纳机器人与行人的安全包络，则属于**物理几何不可通行**，绝不能试图通过下调社会代价或强行前探来“解决”。
 
 ## 5.2 I Need to Pass Through!（HRI 2024）
 
-Fujioka、Liu 与 Kanda 的 [I Need to Pass Through! Understandable Robot Behavior for Passing Interaction in Narrow Environment][r17] 研究机器人如何利用运动社会线索，让狭窄环境中的行人理解其通行意图。
+Fujioka、Liu 与 Kanda 在 HRI 2024 发表的 [I Need to Pass Through! Understandable Robot Behavior for Passing Interaction in Narrow Environment](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1145%2F3610977.3634951) 聚焦一个极具现实意义的问题：机器人如何通过可理解的运动社会线索，让狭窄通道中的行人领会其通行意图？
 
-该工作不是简单提高局部规划器的避障能力，而是根据人对机器人的反应，估计其对机器人通行意图的理解程度，再选择相应的运动行为。
+该研究并非单纯调优局部避障参数，而是实时观测行人对机器人的反应，在线估计行人对机器人通行意图的理解程度，并动态调整自身的运动表达策略。作者在真实商店环境中开展了现场实验，观察了 50 名顾客的交互行为：采用所提方法时，机器人获得通道通行机会的比例达到 **73.1%**；而采用“靠近后原地等待顾客主动让路”的基线策略时，该比例仅为 **16.7%**（注：该数值反映的是特定商店过道场景中的通行机会比例，不宜直接等同于通用导航成功率）。
 
-作者在真实商店开展实验，观察了 50 名顾客的行为。采用所提出的方法时，机器人获得通行机会的比例为 73.1%，相比之下，移动后等待顾客主动让路的策略为 16.7%。该指标为论文场景中的通行机会比例，不应直接解释为普适导航成功率。
-
-其主要启示是：机器人运动既是到达目标的手段，也是人机之间的隐式通信方式（Implicit Communication）。速度变化、运动方向及稳定的绕行轨迹均可能帮助人理解机器人准备采取什么行动。
+该研究带来一个关键工程启示：**机器人的运动轨迹不仅是空间位移手段，更是人机之间的隐式通信通道（Implicit Communication）**。提前减速、果断偏向一侧以及保持轨迹曲率稳定，都能显著降低行人的理解成本，减少无谓试探。
 
 ## 5.3 Human-Inspired Route Selection（THRI 2026）
 
-Liu、Satake 与 Kanda 的 [Human-Inspired Route Selection for Efficient Social Robot Navigation in Narrow Spaces][r18]（2026 年 12 月 4 日发表）进一步研究了一个高层决策问题：机器人什么时候应该选择绕行，什么时候可以礼貌地请求人让出通道？
+Liu、Satake 与 Kanda 于 2026 年 12 月 4 日在 ACM THRI 发表的 [Human-Inspired Route Selection for Efficient Social Robot Navigation in Narrow Spaces](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1145%2F3850155) 进一步将视角提升至高层路径决策：当捷径被行人阻挡时，机器人何时应该果断绕行，何时又可以礼貌地请求行人让路？
 
-该工作借鉴人类在共享空间中的成本平衡策略（Balance Strategy），综合考虑机器人绕行的额外成本，以及请求他人让行所增加的负担，并将路径选择与交互话语策略结合。
+该研究借鉴人类在共享空间中的**成本平衡策略（Balance Strategy）**，综合权衡机器人绕行的额外代价与行人让路所需付出的努力，并将路径选择与请求话语的礼貌程度联合建模。作者在真实商店中通过两组现场实验采集了 30 名顾客数据以标定社会可接受参数，并在 28 名顾客参与的被试内对照实验中验证了该方法在通行时间效率上优于纯绕行（detour-only）与纯走捷径（shortcut-only）策略。
 
-为了便于工程理解，可以将其核心思想抽象为如下决策模型（以下为本文简化表达，并非直接转录论文公式）：
-
-$$
-\Delta T_R=T_{detour}-T_{shortcut}-T_{interaction},
-$$
+为便于工程抽象，可将其核心权衡逻辑简化表述为如下决策模型（以下为本文提炼的工程示意，并非直接转录原论文公式）：
 
 $$
-C_H=\sum_i w_i T_{yield,i},
+\Delta T_R = T_{\text{detour}} - T_{\text{shortcut}} - T_{\text{interaction}},
 $$
 
-其中，$\Delta T_R$ 表示选择捷径相对于绕行可能节省的时间，$C_H$ 表示请求让行给人带来的额外负担。只有当预期收益大于社会成本且请求合理时，才考虑协商通行；否则优先绕行或等待。
+$$
+C_H = \sum_i w_i T_{\text{yield},i},
+$$
 
-这里的关键是：Shortcut 只是一个待协商的高层路径候选，并不表示当前已经存在安全通行空间。真正执行通过动作必须等到观察到可用净空，并通过独立安全检查。
+其中，$\Delta T_R$ 表示选择捷径相较绕行预期节省的时间收益，$C_H$ 表示请求沿途行人让行所施加的综合社会负担。仅当预期收益显著高于社会成本且交互请求合理时，才触发协商通行；否则优先选择绕行或耐心等待。
+
+**关键边界**：高层决策选中 Shortcut 仅意味着“发起一次礼貌协商”，绝不意味着当前已具备物理通行条件。机器人必须等到真实观测到满足独立安全检查的净空后，方可执行通过动作。
 
 ## 5.4 主动通行与低速试探的工程设计
 
-结合上述研究，可以将通行策略组织为以下几种行为模式：
+综合上述研究，建议将窄道与密集场景下的高层交互决策收敛为五种清晰的行为模式：
 
-| 行为 | 英文 | 适用条件 |
+| 行为模式 | 英文表述 | 适用触发条件 |
 | --- | --- | --- |
-| 直接通行 | Direct Passing | 已存在满足安全约束的稳定通行间隙 |
-| 主动让行 | Yielding | 行人优先、空间不足或预测冲突较大 |
-| 低速试探 | Low-speed Probing | 存在独立安全净空，意图尚不明确且有合理交互需求 |
-| 通行协商 | Passage Negotiation | 几何路径受阻，可通过礼貌提示请求配合 |
-| 等待或绕行 | Waiting / Detour | 人未让行、环境不确定或不具备安全通行条件 |
+| 直接通行 | Direct Passing | 已存在满足独立安全约束的稳定通行净空 |
+| 主动让行 | Yielding | 行人享有优先权、通道过窄或预测冲突风险高 |
+| 低速试探 | Low-speed Probing | 存在安全试探余量，行人意图不明且确有交互需求 |
+| 通行协商 | Passage Negotiation | 几何路径受阻，经成本权衡后适合通过礼貌语音/提示请求配合 |
+| 等待或绕行 | Waiting / Detour | 行人未配合、环境不确定性高或不具备安全通行条件 |
 
-所谓低速试探，是通过受限的无接触运动表达意图并观测反馈，而不是靠机器人实体挤压人群。若人不配合、出现不适或安全空间缩小，应停止试探并退出协商。特别是在电梯门口及拥挤封闭空间中，需要避免将人逼向墙壁、门框等固定结构。
+需要明确界定\*\*低速试探（Low-speed Probing）\*\*的工程红线：其本质是在确保严格无接触与充分制动余量的前提下，以受控微动表达通行意图并观测行人反馈，**绝非依靠机身向前挤压人群**。一旦观测到行人无让行意愿、出现退缩不适或可用净空收窄，必须立即中止试探并切换至等待或绕行。尤其在电梯门口、闸机及墙角等半封闭区域，严禁将行人逼向固定障碍物，防范夹挤风险。
 
- 
 <div class="mermaid" style="display: flex; justify-content: center; width: 90%; margin: 0 auto;">
 graph TD
     classDef default fill:#fff,stroke:#333,stroke-width:1px,color:#000,rx:2,ry:2;
@@ -411,23 +401,21 @@ graph TD
     L --> M[执行并持续监测]
     M -- 风险升高 --> E
 </div>
- 
 
 *图 4. 面向窄道场景的主动通行与协商决策流程（本文设计）。*
 
-在局部规划中，社会舒适度可随上下文调整，但实际物理安全约束始终独立生效。作为简化的一维制动距离示意，若机器人静止障碍前方的可用净空为 $d$，可使用如下必要检查：
+在底层校验中，社会舒适度权重可随上下文动态放宽，但物理安全约束始终独立生效。以一维静态障碍前方可用净空 $d$ 为例，最基本的制动安全必要条件可表示为：
 
 $$
-d\geq v\tau+\frac{v^2}{2a_{brake}}+d_{margin}.
+d \geq v\tau + \frac{v^2}{2a_{\text{brake}}} + d_{\text{margin}}.
 $$
 
-其中 $\tau$ 为感知、计算及执行延迟，$a_{brake}$ 为可验证的有效制动减速度，$d_{margin}$ 为几何与状态估计误差余量。该式仅描述静态障碍、直线运动及简化恒定制动条件，并不适用于直接保证动态人群安全；实际还需检查人体可能运动区域、机器人扫掠体、侧向净空、遮挡及夹挤风险。不存在安全轨迹时应停车，而不是寄希望于行人会及时让开。
+其中，$\tau$ 为感知、规划与执行链路的综合延迟，$a_{\text{brake}}$ 为经真机标定的有效制动减速度，$d_{\text{margin}}$ 覆盖几何误差与定位/感知不确定性。需注意，该式仅用于直观说明静态直线工况下的最小纵向制动余量，不足以单独保证动态人群安全；真机系统还必须叠加行人潜在运动可达集、机器人扫掠体（Swept Volume）、侧向净空、盲区遮挡及防夹挤检查——**只要当前不存在经安全护盾校验的可行轨迹，就必须果断停车，而不能寄希望于行人会在最后时刻让开**。
 
 # 6. 面向轮式具身机器人的工程架构
 
-基于上述技术路线，我更倾向于采用分层混合式导航架构，而不是直接将所有社会行为写入 Costmap 或使用单一端到端模型。
+结合前述技术脉络与实际交付诉求，我更倾向于采用**分层混合式导航架构**，而非将所有社会行为堆砌进 Costmap，也不建议在现阶段直接依赖无底层安全护盾的单一端到端模型。
 
- 
 <div class="mermaid" style="display: flex; justify-content: center; width: 90%; margin: 0 auto;">
 graph TD
     classDef default fill:#fff,stroke:#333,stroke-width:1px,color:#000,rx:2,ry:2;
@@ -448,148 +436,120 @@ graph TD
     G --> L[语音 / 意图提示]
     L --> K
 </div>
- 
 
 *图 5. 面向具身移动机器人的社交式导航系统架构（本文设计）。*
 
-| 系统模块 | 核心功能 | 输出 |
+| 系统模块 | 核心职责 | 关键输出 |
 | --- | --- | --- |
-| Social Perception | 人体检测、跟踪、朝向与行为估计 | Human State |
-| Social World Model | 动态个人空间、群体空间、语义场景 | Social Map |
-| Interaction Prediction | 候选动作下的人体运动预测 | 多模态预测轨迹 |
-| Social Decision Manager | 通行优先级、协商、礼让及死锁恢复 | Behavior Mode |
-| Social Motion Planner | 轨迹优化、速度管理与方向稳定性 | Candidate Trajectory |
-| Safety Shield | 独立碰撞检查、预测风险及制动保护 | Safe Control / Stop |
-| Base Controller | 不同底盘的运动学及动力学执行 | 底盘控制量 |
+| Social Perception | 人体检测、跨帧跟踪、朝向、注意力与群体识别 | Human State 集合 |
+| Social World Model | 动态非对称个人空间、群体交互空间与场景语义 | Social Map |
+| Interaction Prediction | 给定机器人候选动作下的多模态人体响应预测 | 多模态未来轨迹及权重 |
+| Social Decision Manager | 路权评估、主动让行、低速试探、协商及死锁恢复 | Behavior Mode & 提示指令 |
+| Social Motion Planner | 融合社会代价与运动学约束的轨迹优化与速度管理 | Candidate Trajectory |
+| Safety Shield | 独立物理碰撞检查、预测风险校验与制动兜底 | Safe Control / Stop |
+| Base Controller | 面向异构底盘的运动学/动力学底层跟踪控制 | 底盘执行指令 |
 
-在底盘适配方面，社会决策层可以保持相对统一，实际轨迹优化则需要考虑不同底盘的运动学约束：
+在多底盘平台适配方面，上层的社会感知与交互决策模块可保持高度统一，而局部轨迹优化与意图表达则需结合底盘运动学特性做针对性设计：
 
-- **差分轮（Differential Drive）**：通过转向、曲率及前进速度表达通行意图，重点解决窄道会车及左右振荡问题。
-- **全向轮（Omnidirectional Drive）**：支持横向让行及斜向运动，需要进一步约束侧向速度、加速度与横移意图的可理解性。
-- **四转四驱（Four-wheel Steering and Drive）**：支持姿态与运动方向协调，但需要考虑舵轮转向过程、速度连续性及实际可执行控制集合。
+* **差分轮（Differential Drive）**：受非完整约束限制，主要通过提前航向偏转、轨迹曲率及纵向速度变化传递通行意图，重点攻克窄道迎面会车与左右振荡问题。
+* **全向轮（Omnidirectional Drive）**：具备横向平动与斜向避让优势，但需显式约束侧向速度与加速度，避免无预兆横移造成行人误判。
+* **四转四驱（Four-wheel Steering and Drive）**：可在机身姿态与运动方向之间灵活协调，但规划器必须计入舵轮转向响应延迟、速度连续性及真实可执行控制包络。
 
-建议先完成基于状态机的高层交互决策、动态社会空间建模及局部规划改造，再研究学习型人体响应模型。这样能够在保留现有定位、地图、规划及安全模块的基础上，逐步验证每项社会化能力的实际贡献。
+在研发推进顺序上，建议先以状态机实现可解释的高层交互决策，配合动态非对称社会空间建模与现有局部规划器改造完成第一阶段闭环；随后再逐步引入学习型人体响应预测与生成—优化混合规划。这一路线既能充分复用现有定位、建图与安全体系，也便于通过消融实验量化验证每个社会化模块的实际增益。
 
 # 7. 数据集、Benchmark 与开源代码
 
 ## 7.1 数据集
 
-| 数据集 | 主要内容 | 推荐研究用途 |
+| 数据集 | 核心构成与特点 | 推荐研究用途 |
 | --- | --- | --- |
-| [SCAND][r19] | 8.7 小时、138 条人工遥操作导航轨迹，包含 Spot 与 Jackal 两种机器人 | 社会规范行为模仿学习 |
-| [HuRoN / SACSoN][r13] | 长时间真实自主导航与人机交互数据 | 社交策略与人体行为扰动研究 |
-| [SiT Dataset][r20]（NeurIPS 2023） | 双 3D LiDAR、五路相机、IMU、RTK 及目标标注 | 行人检测、跟踪与轨迹预测 |
-| [JRDB][r21] | 机器人第一视角的多模态人群数据及相关扩展标注 | 人体感知、姿态及群体关系理解 |
-| [SocNav Dataset][r15] | 社会规范理解与多来源导航示范 | VLM / Foundation Model 训练 |
+| [SCAND](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2203.15041)（RA-L 2022） | 8.7 小时、138 条遥操作轨迹（25 英里），涵盖 Spot（足式）与 Jackal（轮式），含 12 类社会交互标签 | 社会合规导航模仿学习、跨形态行为研究 |
+| [HuRoN / SACSoN](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2306.01874)（RA-L 2024） | 75 小时、58 km 真实自主导航，含 4,000+ 次室内人机交互 | 无扰型社交策略与人体扰动建模 |
+| [SiT Dataset](https://www.google.com/search?q=https%3A%2F%2Fspalaboratory.github.io%2FSiT%2F)（NeurIPS 2023） | 双 3D LiDAR、五路 360° 相机、双 IMU、RTK 及 2D/3D 框与 ID 标注，机器人在拥挤人流中动态采集 | 行人检测、3D 多目标跟踪与端到端轨迹预测 |
+| [JRDB](https://www.google.com/search?q=https%3A%2F%2Fjrdb.erc.monash.edu%2F)（TPAMI 2023） | 机器人第一视角多模态人群感知数据及丰富的姿态/群体扩展标注 | 人体感知、朝向估计与 F-Formation 群体识别 |
+| [SocNav Dataset](https://www.google.com/search?q=https%3A%2F%2Famap-eai.github.io%2FSocialNav%2F)（CVPR 2026） | 约 700 万样本，涵盖社会规范思维链推理与跨来源专家轨迹金字塔 | 具身导航 VLM / Foundation Model 训练 |
 
 ## 7.2 仿真与评测平台
 
-| 平台 | 特点 | 项目入口 |
+| 平台 | 核心特点 | 项目入口 |
 | --- | --- | --- |
-| SocNavBench | 基于真实场景与行人数据的导航仿真评测 | [GitHub][r22] |
-| Arena-Rosnav | 面向社会导航的仿真、规划器及 ROS 集成平台 | [项目主页][r23] |
-| PEDS（RA-L 2026） | 将行人行为模型作为独立评测变量，进行闭环对比 | [项目主页][r24] |
-| SocNav Benchmark | SocialNav 配套的社会规范导航评测 | [项目主页][r15] |
+| SocNavBench | 基于真实行人轨迹与场景重建的社交导航仿真评测框架 | [GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FCMU-TBD%2FSocNavBench) |
+| Arena-Rosnav | 面向社交导航的 ROS / ROS 2 仿真训练、规划器集成与评测生态（已演进至 Arena 5.0） | [项目主页](https://www.google.com/search?q=https%3A%2F%2Farena-rosnav.org%2F) |
+| PEDS（RA-L 2026） | 将行人行为模型设为独立控制变量（6 类驱动模型 × 20 场景），支持跨仿真器闭环对比 | [项目主页](https://www.google.com/search?q=https%3A%2F%2Fpedsral26.github.io%2F) |
+| SocNav Benchmark | SocialNav 配套的高保真社会规范导航评测平台（基于 Isaac Sim 与 3DGS） | [项目主页](https://www.google.com/search?q=https%3A%2F%2Famap-eai.github.io%2FSocialNav%2F) |
 
-其中，PEDS 特别值得关注。它指出同一机器人策略在不同的行人行为模型下可能产生明显不同的评测结果。因此，不宜仅使用一种 Social Force 或 ORCA 人群模型，就得出某种社交式导航策略具有普适优势的结论。
+其中，Nguyen 等人在 IEEE RA-L 2026 提出的 [PEDS](https://www.google.com/search?q=https%3A%2F%2Fpedsral26.github.io%2F) 尤其值得评测团队重视。该工作在同一批场景下系统切换 6 种行人行为驱动模型（SFM、HSFM、ORCA、Straight、NSP、SocialGAIL），发现**仅改变行人仿真模型即可导致同一机器人策略的成功率波动达 14 个百分点（密集人群中最高达 30 个百分点），并直接引发不同导航算法的排名反转**。这警示我们：绝不能仅凭单一 Social Force 或 ORCA 仿真器中的优异表现，就轻率断言某种社交导航策略具备普适优势。
 
 ## 7.3 推荐优先复现的算法
 
-| 优先级 | 方法 | 理由 | 代码或项目 |
+| 优先级 | 方法 | 推荐理由 | 代码或项目 |
 | --- | --- | --- | --- |
-| P0 | CoHAN / HATEB | 与传统 ROS 导航系统关联紧密 | [GitHub][r8] |
-| P0 | SICNav / SICNav-Diffusion | 交互式预测、双层 MPC，与主动通行高度相关 | [GitHub][r12] |
-| P1 | CFM-MPPI | 生成式轨迹与采样优化结合 | [项目主页][r16] |
-| P1 | SACSoN | 真实人机交互数据与行为学习 | [GitHub][r25] |
-| P1 | SoNIC | 预测不确定性与约束策略学习 | [项目主页][r14] |
-| P2 | SocialNav | 语义理解、社会可通行性与具身导航基础模型 | [GitHub][r26] |
+| P0 | CoHAN / HATEB | 与经典 ROS 导航栈契合度高，适合作为传统 2D 社交导航改造基线 | [GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fsphanit%2FCoHAN_Planner) |
+| P0 | SICNav / SICNav-Diffusion | 双层 MPC 显式建模人机双向交互，支持 Acados 实时求解，与主动通行高度相关 | [GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fsepsamavi%2Fsafe-interactive-crowdnav) |
+| P1 | CFM-MPPI | 生成式流匹配先验 + MPPI 双向热启动优化，契合混合式规划演进方向 | [项目主页](https://www.google.com/search?q=https%3A%2F%2Fcfm-mppi.github.io%2F) |
+| P1 | SACSoN | 基于真实交互数据学习最小化人体扰动，适合研究视觉无扰通行 | [GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FNHirose%2FSACSoN) |
+| P1 | SoNIC | 自适应保形推断 + 约束强化学习，具备 ROS 2 真机部署参考 | [项目主页](https://www.google.com/search?q=https%3A%2F%2Fsonic-social-nav.github.io%2F) |
+| P2 | SocialNav | 面向高层语义理解与社会可通行性的具身导航基础模型参考 | [项目主页](https://www.google.com/search?q=https%3A%2F%2Famap-eai.github.io%2FSocialNav%2F) |
 
 以上为公开工程入口，并未在本文中实际安装或运行，平台兼容性、依赖和实时性能仍需单独测试。
 
 # 8. 社交式导航评价体系
 
-Francis 等人在 [Principles and Guidelines for Evaluating Social Robot Navigation Algorithms][r27]（THRI 2025）中提出八项基本原则，包括安全性、舒适度、可理解性、礼貌性、社会能力、对其他智能体的理解、主动性及上下文响应能力。
+Francis 等人在 ACM THRI 2025 发表的社区共识指南 [Principles and Guidelines for Evaluating Social Robot Navigation Algorithms](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1145%2F3700599) 中，提出了社交机器人导航的八项核心评测原则：**安全性（Safety）、舒适度（Comfort）、可理解性（Legibility）、礼貌性（Politeness）、社会能力（Social Competency）、智能体理解（Agent Understanding）、主动性（Proactivity）与情境适宜性（Contextual Appropriateness）**。
 
-传统导航的成功率、路径长度和耗时仍然重要，但不足以全面反映机器人的人机交互能力。本文建议从以下维度开展评价：
+传统导航常用的成功率、路径长度与到达耗时依然不可或缺，但已不足以完整刻画人机交互质量。面向工程验证，建议建立六维综合评价指标体系：
 
 | 评价维度 | 指标举例 |
 | --- | --- |
-| 物理安全 | 碰撞率、最小人体净空、TTC、安全保护触发次数 |
-| 导航效率 | Success Rate、SPL、通行时间、停滞时间 |
-| 社会舒适度 | Personal Space Violation、主观舒适度、人体额外移动距离 |
-| 运动自然性 | 加速度、jerk、方向切换次数、急停次数 |
-| 交互能力 | 通行协商成功率、死锁解除率、拒绝响应合规率 |
-| 用户体验 | 运动意图识别准确率、信任度、烦扰程度 |
+| 物理安全 | 碰撞率、最小人体净空、碰撞时间（TTC）、独立安全护盾触发次数 |
+| 导航效率 | Success Rate、SPL、平均通行耗时、异常停滞时长 |
+| 社会舒适度 | Personal Space Violation 频次、主观舒适度评分、行人被迫额外绕行距离 |
+| 运动自然性 | 线/角加速度、jerk、左右避让方向切换次数、急停次数 |
+| 交互能力 | 通行协商成功率、死锁解除率、行人拒绝后的合规退出率 |
+| 用户体验 | 机器人运动意图识别准确率、主观信任度、烦扰程度 |
 
-特别是对于主动通行，不应单独追求人的让行概率，而应同时评估机器人对人的干扰、拒绝后是否停止请求，以及是否存在不安全接近。
+尤其针对**主动通行与低速试探**能力，切忌将“行人让路比例”作为单一优化指标，而应与“对行人造成的额外扰动”“行人未配合时是否及时放弃请求”以及“是否出现压迫性逼近”联合考核。
 
-建议测试场景包括迎面通行、窄走廊静止行人、横向穿越、同向超越、交谈群体阻挡、密集人流、电梯门口及持续不配合行人。实验对照可以由传统局部规划逐步增加社会代价、轨迹预测、交互决策及完整社会化规划，从而通过消融实验判断各模块的实际作用。
+在测试矩阵设计上，建议覆盖八类高频典型场景：**窄道迎面会车、走廊静止行人阻挡、横向交叉穿越、同向低速超越、交谈群体阻挡、密集双向人流、电梯口进出交互，以及持续不配合行人**。实验应遵循严格消融路径——从基础局部规划起步，依次叠加社会代价、交互预测、高层协商决策与完整社会化规划，从而客观量化各模块的真实工程收益。
 
 # 9. 总结与思考
 
-综合上述调研，机器人社交式导航正在从简单的个人空间避让，发展为社会感知、双向运动预测、交互决策及运动控制相结合的闭环系统。
+纵观近年的技术演进，机器人社交式导航正从早期的静态个人空间避让，加速走向集**社会感知、人机双向预测、交互式决策与安全运动控制**于一体的闭环系统。
 
-从算法研发角度，我认为以下四个方向特别值得关注：
+立足具身导航算法研发，以下四个方向最值得持续投入：
 
-1. **Adaptive Proxemics**：结合人体朝向、运动状态及场景上下文，建立动态非对称社会空间。
-2. **Action-conditioned Human Prediction**：预测人在不同机器人候选动作下的可能响应，而非仅预测人的自然运动。
-3. **Proactive Passing and Reciprocal Negotiation**：结合双方通行成本与实际反馈，选择主动通行、礼让、协商或绕行行为。
-4. **Social MPC / MPPI with Safety Constraints**：将社会代价、交互预测及底盘运动学统一到局部轨迹优化中，同时保留独立安全约束。
+1. **Adaptive Proxemics（情境自适应个人空间）**：融合人体朝向、运动状态、机器人形态与环境宽度，构建动态非对称社会空间，并与物理碰撞硬约束严格解耦。
+2. **Action-conditioned Human Prediction（动作条件化人体响应预测）**：从“被动预测行人轨迹”转向“预测行人在机器人候选动作下的多模态响应”，从根源上缓解冻结与振荡问题。
+3. **Proactive Passing and Reciprocal Negotiation（主动通行与互惠协商）**：基于双方通行成本权衡与实时交互反馈，在直接通行、主动礼让、低速试探、礼貌协商与果断绕行间形成可解释的闭环切换。
+4. **Social MPC / MPPI with Safety Constraints（带安全护盾的社会化规划）**：借助生成先验与采样/非线性优化的混合框架，将社会规范、交互预测与底盘运动学统一至局部规划，并由独立 Safety Shield 守住物理安全底线。
 
-其中，主动通行与人机双向协商是我认为具有较高工程价值的研究方向。对于酒店配送、银行大厅、窄走廊和电梯等实际应用，机器人既不能因为过度保守而长期停止，也不能为了通行效率而迫使人让路。更合理的方式是通过明确的运动意图、可解释的交互决策和实时安全控制，形成自然、可预测的人机协同通行行为。
+其中，**窄道主动通行与人机双向协商**是最贴近商业场景痛点的突破口。无论是在酒店走廊配送、银行大厅导览还是电梯口穿梭，机器人既不能因过度保守而频繁“卡死”，也不能为追求效率而压迫行人。唯有通过清晰可预期的运动意图表达、克制礼貌的交互决策与确定性的实时安全控制，才能真正在人机共享空间中建立自然、可信的协同通行体验。
 
-未来可以考虑将人类响应预测、社会化决策与 Social MPPI / MPC 进一步结合，并在不同底盘及真实人机交互场景中开展闭环验证。
+下一步的工程实践，可围绕“动作条件化响应预测 + 状态机协商管理 + Social MPPI / MPC 局部规划”开展原型搭建，并在多类轮式底盘与真实人流场景中推进闭环验证。
 
 # 参考文献与项目链接
 
-1. Singamaneni et al., [A Survey on Socially Aware Robot Navigation: Taxonomy and Future Challenges][r1], IJRR, 2024.
-2. Karwowski et al., [Bridging Requirements, Planning, and Evaluation: A Review of Social Robot Navigation][r2], Sensors, 2024.
-3. [Advancing a Taxonomy of Proxemics for Socially Aware Robot Navigation][r3], Frontiers in Robotics and AI, 2026.
-4. Helbing and Molnár, [Social Force Model for Pedestrian Dynamics][r4], Physical Review E, 1995.
-5. Trautman and Krause, [Unfreezing the Robot: Navigation in Dense, Interacting Crowds][r5], IROS, 2010.
-6. Trautman et al., [Robot Navigation in Dense Human Crowds: Statistical Models and Experimental Studies of Human–Robot Cooperation][r6], IJRR, 2015.
-7. Pérez et al., [Social Elastic Band with Prediction and Anticipation][r7], International Journal of Social Robotics, online 2024.
-8. Singamaneni et al., [CoHAN: Cooperative Human-Aware Navigation][r8], open-source project; related IROS 2021 work: Human-aware Navigation Planner for Diverse Human-Robot Contexts.
-9. van den Berg et al., [Optimal Reciprocal Collision Avoidance (ORCA)][r9], project page.
-10. Samavi et al., [SICNav: Safe and Interactive Crowd Navigation Using Model Predictive Control and Bilevel Optimization][r10], IEEE T-RO, 2024.
-11. Samavi et al., [SICNav-Diffusion: Safe and Interactive Crowd Navigation with Diffusion Trajectory Predictions][r11], IEEE RA-L, 2025.
-12. Hirose et al., [SACSoN: Scalable Autonomous Control for Social Navigation][r13], IEEE RA-L, 2024.
-13. [SoNIC: Safe Social Navigation with Adaptive Conformal Inference and Constrained Reinforcement Learning][r14], 2024 preprint and project.
-14. Chen et al., [SocialNav: Training Human-Inspired Foundation Model for Socially-Aware Embodied Navigation][r15], CVPR, 2026.
-15. Mizuta and Leung, [Unified Generation-Refinement Planning: Bridging Guided Flow Matching and Sampling-Based MPC for Social Navigation][r16], ICRA, 2026.
-16. Fujioka et al., [I Need to Pass Through! Understandable Robot Behavior for Passing Interaction in Narrow Environment][r17], HRI, 2024.
-17. Liu et al., [Human-Inspired Route Selection for Efficient Social Robot Navigation in Narrow Spaces][r18], ACM THRI, 2026.
-18. [Socially Compliant Navigation Dataset (SCAND)][r19], 2022.
-19. Bae et al., [SiT Dataset: Socially Interactive Pedestrian Trajectory Dataset for Social Navigation Robots][r20], NeurIPS, 2023.
-20. Martin-Martin et al., [JRDB: A Dataset and Benchmark of Egocentric Robot Visual Perception of Humans in Built Environments][r21], IEEE TPAMI, 2023 (online 2021).
-21. [SocNavBench: A Grounded Simulation Testing Framework for Evaluating Social Navigation][r22], 2021.
-22. Nguyen et al., [PEDS: Closed-Loop Benchmarking of Social Navigation across Pedestrian Behavior Models][r24], IEEE RA-L, accepted 2026.
-23. Francis et al., [Principles and Guidelines for Evaluating Social Robot Navigation Algorithms][r27], ACM THRI, 2025.
-
-[r1]: https://doi.org/10.1177/02783649241230562
-[r2]: https://doi.org/10.3390/s24092794
-[r3]: https://pmc.ncbi.nlm.nih.gov/articles/PMC13248410/
-[r4]: https://doi.org/10.1103/PhysRevE.51.4282
-[r5]: https://doi.org/10.1109/IROS.2010.5654369
-[r6]: https://doi.org/10.1177/0278364914557874
-[r7]: https://doi.org/10.1007/s12369-024-01135-z
-[r8]: https://github.com/sphanit/CoHAN_Planner
-[r9]: https://gamma-web.iacs.umd.edu/ORCA/
-[r10]: https://arxiv.org/abs/2310.10982
-[r11]: https://arxiv.org/abs/2503.08858
-[r12]: https://github.com/sepsamavi/safe-interactive-crowdnav
-[r13]: https://arxiv.org/abs/2306.01874
-[r14]: https://sonic-social-nav.github.io/
-[r15]: https://amap-eai.github.io/SocialNav/
-[r16]: https://cfm-mppi.github.io/
-[r17]: https://ieeexplore.ieee.org/abstract/document/10660713
-[r18]: https://doi.org/10.1145/3850155
-[r19]: https://arxiv.org/abs/2203.15041
-[r20]: https://spalaboratory.github.io/SiT/
-[r21]: https://jrdb.erc.monash.edu/
-[r22]: https://github.com/CMU-TBD/SocNavBench
-[r23]: https://arena-rosnav.org/
-[r24]: https://arena-rosnav.org/pedsral26/
-[r25]: https://github.com/NHirose/SACSoN
-[r26]: https://github.com/AMAP-EAI/SocialNav
-[r27]: https://doi.org/10.1145/3700599
+ 1. Singamaneni et al., [A Survey on Socially Aware Robot Navigation: Taxonomy and Future Challenges](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1177%2F02783649241230562), *IJRR*, 2024.
+ 2. Karwowski et al., [Bridging Requirements, Planning, and Evaluation: A Review of Social Robot Navigation](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.3390%2Fs24092794), *Sensors*, 24(9):2794, 2024.
+ 3. Nahum, Edan, and Oron-Gilad, [Advancing a Taxonomy of Proxemics for Socially Aware Robot Navigation](https://www.google.com/search?q=https%3A%2F%2Fpmc.ncbi.nlm.nih.gov%2Farticles%2FPMC13248410%2F), *Frontiers in Robotics and AI*, 2026.
+ 4. Helbing and Molnár, [Social Force Model for Pedestrian Dynamics](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1103%2FPhysRevE.51.4282), *Physical Review E*, 51(5):4282, 1995.
+ 5. Trautman and Krause, [Unfreezing the Robot: Navigation in Dense, Interacting Crowds](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1109%2FIROS.2010.5654369), *IEEE/RSJ IROS*, 2010.
+ 6. Trautman et al., [Robot Navigation in Dense Human Crowds: Statistical Models and Experimental Studies of Human–Robot Cooperation](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1177%2F0278364914557874), *IJRR*, 2015.
+ 7. Pérez et al., [Social Elastic Band with Prediction and Anticipation: Enhancing Real-Time Path Trajectory Optimization for Socially Aware Robot Navigation](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1007%2Fs12369-024-01135-z), *International Journal of Social Robotics*, online 2024 (Vol. 17, 2025).
+ 8. Singamaneni et al., [CoHAN: Cooperative Human-Aware Navigation](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fsphanit%2FCoHAN_Planner), open-source project (related IROS 2021 paper: *Human-Aware Navigation Planner for Diverse Human-Robot Contexts*).
+ 9. van den Berg et al., [Optimal Reciprocal Collision Avoidance (ORCA)](https://www.google.com/search?q=https%3A%2F%2Fgamma-web.iacs.umd.edu%2FORCA%2F), project page.
+10. Samavi et al., [SICNav: Safe and Interactive Crowd Navigation Using Model Predictive Control and Bilevel Optimization](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2310.10982), *IEEE T-RO*, 2024 ([GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fsepsamavi%2Fsafe-interactive-crowdnav)).
+11. Samavi et al., [SICNav-Diffusion: Safe and Interactive Crowd Navigation with Diffusion Trajectory Predictions](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2503.08858), *IEEE RA-L*, 2025 ([GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Fsepsamavi%2Fsafe-interactive-crowdnav)).
+12. Hirose et al., [SACSoN: Scalable Autonomous Control for Social Navigation](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2306.01874), *IEEE RA-L*, 2024 ([GitHub](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FNHirose%2FSACSoN)).
+13. Yao et al., [SoNIC: Safe Social Navigation with Adaptive Conformal Inference and Constrained Reinforcement Learning](https://www.google.com/search?q=https%3A%2F%2Fsonic-social-nav.github.io%2F), arXiv:2407.17460 & project page, 2024.
+14. Chen et al., [SocialNav: Training Human-Inspired Foundation Model for Socially-Aware Embodied Navigation](https://www.google.com/search?q=https%3A%2F%2Famap-eai.github.io%2FSocialNav%2F), *CVPR* (Oral), 2026.
+15. Mizuta and Leung, [Unified Generation-Refinement Planning: Bridging Guided Flow Matching and Sampling-Based MPC for Social Navigation](https://www.google.com/search?q=https%3A%2F%2Fcfm-mppi.github.io%2F), *IEEE ICRA*, 2026.
+16. Fujioka, Liu, and Kanda, [I Need to Pass Through! Understandable Robot Behavior for Passing Interaction in Narrow Environment](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1145%2F3610977.3634951), *ACM/IEEE HRI*, pp. 213–221, 2024.
+17. Liu, Satake, and Kanda, [Human-Inspired Route Selection for Efficient Social Robot Navigation in Narrow Spaces](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1145%2F3850155), *ACM THRI*, 2026.
+18. Karnan et al., [Socially Compliant Navigation Dataset (SCAND): A Large-Scale Dataset of Demonstrations for Social Navigation](https://www.google.com/search?q=https%3A%2F%2Farxiv.org%2Fabs%2F2203.15041), *IEEE RA-L*, 2022.
+19. Bae et al., [SiT Dataset: Socially Interactive Pedestrian Trajectory Dataset for Social Navigation Robots](https://www.google.com/search?q=https%3A%2F%2Fspalaboratory.github.io%2FSiT%2F), *NeurIPS* (Datasets and Benchmarks Track), 2023.
+20. Martín-Martín et al., [JRDB: A Dataset and Benchmark of Egocentric Robot Visual Perception of Humans in Built Environments](https://www.google.com/search?q=https%3A%2F%2Fjrdb.erc.monash.edu%2F), *IEEE TPAMI*, 2023 (online 2021).
+21. Biswas et al., [SocNavBench: A Grounded Simulation Testing Framework for Evaluating Social Navigation](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FCMU-TBD%2FSocNavBench), *ACM THRI*, 2022 (GitHub repo).
+22. Arena-Rosnav, [Arena-Rosnav Social Navigation Simulation & Benchmarking Platform](https://www.google.com/search?q=https%3A%2F%2Farena-rosnav.org%2F), project page.
+23. Nguyen et al., [PEDS: Closed-Loop Benchmarking of Social Navigation across Pedestrian Behavior Models](https://www.google.com/search?q=https%3A%2F%2Fpedsral26.github.io%2F), *IEEE RA-L*, 2026.
+24. Francis et al., [Principles and Guidelines for Evaluating Social Robot Navigation Algorithms](https://www.google.com/search?q=https%3A%2F%2Fdoi.org%2F10.1145%2F3700599), *ACM THRI*, Vol. 14, No. 2, Article 34, 2025.
