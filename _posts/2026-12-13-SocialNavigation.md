@@ -78,6 +78,47 @@ Singamaneni 等人在 IJRR 2024 发表的综述 [A Survey on Socially Aware Robo
 
 在系统设计中，必须严格区分**物理安全（Physical Safety）与**社会舒适度（Social Comfort）。一方面，无碰撞只是底线，并不等同于行人感到安全或舒适；另一方面，即使在狭窄通道中难以维持理想的社会舒适距离，也绝不能以削弱或放宽物理安全约束作为代价。
 
+
+
+## Social Costmap 交互式仿真实验
+
+为了更加直观地理解社交代价地图（Social Costmap）的构建原理，基于 ROS2 Nav2 的开源项目 [nav2_social_costmap_plugin](https://github.com/robotics-upo/nav2_social_costmap_plugin)，设计了一个交互式网页仿真工具。
+
+通过调整机器人尺寸、通道宽度、障碍物膨胀参数、行人运动状态以及 Social Layer 的相关参数，可以直观地观察不同参数对社会代价分布、可通行空间及路径规划的影响。
+
+{% raw %}
+<div style="width: 100%; margin: 20px auto;">
+    <iframe
+        src="https://r-c-group.github.io/blog_media/social_navigation_nav2.html"
+        title="Social Navigation · Nav2"
+        width="100%"
+        height="950"
+        style="border: 1px solid #e0e0e0; border-radius: 8px;"
+        loading="lazy"
+        allowfullscreen>
+    </iframe>
+</div>
+
+<div style="text-align: center; font-size: 14px; color: #666;">
+    Social Navigation · Nav2：社会代价地图交互式仿真
+</div>
+{% endraw %}
+
+下面则是单个行人的社交costmap的可视化交互：
+
+<div style="width: 100%; margin: 20px auto;">
+    <iframe
+        src="https://r-c-group.github.io/blog_media/social_costmap_demo.html"
+        title="Social Navigation · Nav2"
+        width="100%"
+        height="950"
+        style="border: 1px solid #e0e0e0; border-radius: 8px;"
+        loading="lazy"
+        allowfullscreen>
+    </iframe>
+</div>
+
+
 # 2. 社会感知与社会空间建模
 
 ## 2.1 Social Perception：从动态障碍物到 Human State
