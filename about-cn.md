@@ -104,18 +104,19 @@ permalink: /about-cn/
   amount_wan: 25
 
 {% endcapture %}
-{% assign industrial_total_wan = 0 %}
+{% assign GRG_G100_robot_total_wan = 0 %}
 {% assign industrial_lines = industrial_projects_yaml | newline_to_br | split: '<br />' %}
 {% for line in industrial_lines %}
   {% assign fragments = line | strip | split: ':' %}
   {% assign field_name = fragments | first | strip %}
   {% if field_name == 'amount_wan' %}
     {% assign amount_value = fragments | last | strip | plus: 0 %}
-    {% assign industrial_total_wan = industrial_total_wan | plus: amount_value %}
+    {% assign GRG_G100_robot_total_wan = GRG_G100_robot_total_wan | plus: amount_value %}
   {% endif %}
 {% endfor %}
 
-- 主导及参与研发的项目/产品累计销售金额 > **{{ industrial_total_wan | round: 3 }} 万元**。
+- 主导网点智能服务机器人研发及工程化落地，覆盖多模态感知、自主移动、社交式导航、语音指令导航、主动迎宾、智能巡检等核心功能，累计销售金额 > **{{ GRG_G100_robot_total_wan | round: 3 }} 万元**。
+<!-- - 广州市国资委科技创新创业项目（3000万资助）《具身智能服务机器人关键技术研究及产业化应用》 -->
 - 中山市重大科技专项资金项目（200万资助）《可见光通信高带宽全光谱LED封装关键技术攻关与产业化》
 - 广东大学生科技创新培育专项资金项目(一般项目，2万资助)《[基于机器学习的视觉可见光通信LED-ID的识别与检测算法的研究](https://www.gdcyl.org/xxb/ShowArticle.asp?ArticleID=237103)》
 - 广东大学生科技创新培育专项资金项目(重点项目，6万资助)《[基于视觉可见光通信的移动机器人室内高精度定位与导航的研究](https://www.gdcyl.org/xxb/ShowArticle.asp?ArticleID=230724)》
@@ -129,9 +130,13 @@ permalink: /about-cn/
 - 发表论文70+篇：[Google Scholar](https://scholar.google.com/citations?user=fUU5Cv0AAAAJ)
 - 授权发明专利50+项：[专利列表](https://kwanwaipang.github.io/File/Representative_works/Granted_patents.html)
 - 2021，2022，2023，2026年被斯坦福大学评选为世界前2%顶尖科学家 ([Profile](https://topresearcherslist.com/Home/Profile/755856))
+- 期刊/会议论文审稿人：TRO、TPAMI、IROS、ICRA、RSS等
 - 广东省光电技术协会科学技术奖-发明技术-一等奖《[通照、通显一体化可见光通信关键技术与应用](https://kwanwaipang.github.io/ubuntu_md_blog/images/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20250213102955.jpg)》
 - 广东省第十五届“挑战杯”大学生课外学术科技作品竞赛-省决赛-特等奖《[基于可见光通信移动机器人定位技术的研究](https://r-c-group.github.io/blog_media/images/挑战杯省赛奖状背面.jpg)》
-- 期刊/会议论文审稿人：TRO、TPAMI、IROS、ICRA、RSS等
+
+<!-- 
+- 第三届广东省宋庆龄奖学金（[Link](http://www.gdsclf.org/xwzx/jjhxm/xmjj/gdssqljxj/201108/466.html)） 
+-->
 
 <br>
 
