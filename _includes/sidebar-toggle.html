@@ -1,0 +1,193 @@
+<button
+  id="sidebarToggle"
+  class="sidebar-toggle"
+  type="button"
+  aria-label="收起侧边栏"
+  aria-expanded="true"
+  title="收起侧边栏"
+>
+  <svg
+    class="sidebar-toggle__icon"
+    xmlns="http://www.w3.org/2000/svg"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+    <line x1="9" y1="3" x2="9" y2="21"></line>
+    <polyline class="sidebar-toggle__arrow" points="16 9 13 12 16 15"></polyline>
+  </svg>
+  <span class="sidebar-toggle__text">收起</span>
+</button>
+
+<style>
+/* 仅在桌面端（侧边栏固定在左侧时）显示收起/展开按钮并启用折叠布局 */
+#sidebarToggle {
+  display: none;
+}
+
+@media screen and (min-width: 1201px) {
+  #sidebarToggle {
+    position: fixed;
+    top: 14px;
+    left: calc(25% + 24px);
+    z-index: 999;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    color: #495057;
+    background: rgba(248, 249, 250, 0.94);
+    border: 1px solid #dee2e6;
+    border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    user-select: none;
+    transition: left 0.3s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  #sidebarToggle:hover {
+    color: #1971c2;
+    background: #eef2f6;
+    border-color: #adb5bd;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  }
+
+  #sidebarToggle:focus-visible {
+    outline: 2px solid #1971c2;
+    outline-offset: 2px;
+  }
+
+  #sidebarToggle .sidebar-toggle__icon {
+    flex-shrink: 0;
+  }
+
+  #sidebarToggle .sidebar-toggle__arrow {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.25s ease;
+  }
+
+  /* 侧边栏、目录、正文过渡动画 */
+  body .wrapper-sidebar {
+    transition: transform 0.3s ease, opacity 0.3s ease, visibility 0s linear 0s;
+  }
+
+  /* 目录滚动区从按钮下方开始，避免长目录滚动时与按钮重叠 */
+  body .toc {
+    top: 56px;
+    height: calc(100% - 56px);
+    padding-top: 8px;
+    transition: left 0.3s ease;
+  }
+
+  body .wrapper-content {
+    transition: width 0.3s ease;
+  }
+
+  body .wrapper-content .container {
+    transition: max-width 0.3s ease;
+  }
+
+  /* 初始恢复持久化状态时禁用过渡，避免页面加载时闪烁 */
+  body.sidebar-no-transition .wrapper-sidebar,
+  body.sidebar-no-transition .toc,
+  body.sidebar-no-transition .wrapper-content,
+  body.sidebar-no-transition .wrapper-content .container,
+  body.sidebar-no-transition #sidebarToggle,
+  body.sidebar-no-transition #sidebarToggle .sidebar-toggle__arrow {
+    transition: none !important;
+  }
+
+  /* 收起最左侧边栏后的布局（仅保留目录与博客正文） */
+  body.sidebar-collapsed .wrapper-sidebar {
+    transform: translateX(-100%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.3s ease, opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+
+  body.sidebar-collapsed .toc {
+    left: 0;
+  }
+
+  body.sidebar-collapsed .wrapper-content {
+    width: 100%;
+  }
+
+  body.sidebar-collapsed .wrapper-content.withtoc .container {
+    max-width: 82vw;
+  }
+
+  body.sidebar-collapsed .wrapper-content:not(.withtoc) .container {
+    max-width: 76vw;
+  }
+
+  body.sidebar-collapsed #sidebarToggle {
+    left: 24px;
+  }
+
+  body.sidebar-collapsed #sidebarToggle .sidebar-toggle__arrow {
+    transform: rotate(180deg);
+  }
+}
+</style>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'blogSidebarCollapsed';
+  var btn = document.getElementById('sidebarToggle');
+  if (!btn) return;
+
+  var textEl = btn.querySelector('.sidebar-toggle__text');
+
+  function setCollapsed(collapsed, persist) {
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    btn.setAttribute('aria-label', collapsed ? '展开侧边栏' : '收起侧边栏');
+    btn.setAttribute('title', collapsed ? '展开侧边栏' : '收起侧边栏');
+    if (textEl) {
+      textEl.textContent = collapsed ? '展开' : '收起';
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+      } catch (e) {}
+    }
+  }
+
+  // 恢复上次在博客页选择的收起/展开状态
+  var initialCollapsed = false;
+  try {
+    initialCollapsed = localStorage.getItem(STORAGE_KEY) === '1';
+  } catch (e) {}
+
+  if (initialCollapsed) {
+    document.body.classList.add('sidebar-no-transition');
+    setCollapsed(true, false);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        document.body.classList.remove('sidebar-no-transition');
+      });
+    });
+  } else {
+    setCollapsed(false, false);
+  }
+
+  btn.addEventListener('click', function () {
+    var nextCollapsed = !document.body.classList.contains('sidebar-collapsed');
+    setCollapsed(nextCollapsed, true);
+  });
+})();
+</script>
