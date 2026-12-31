@@ -28,7 +28,7 @@ excerpt: "" # 【指定摘要内容】
 
 我想把这几个问题放回书中的厨房。机器人在收拾刚买回来的东西。它得记住身后的橱柜，留意被人推进过道的椅子，分清哪些袋子已经掏空，还要判断再叠一个罐头上去会不会倒。
 
-[![机器人在厨房收拾食物，身旁有椅子、纸袋和堆叠的罐头](../images/si-kitchen.png "Spatial Intelligence · Figure V")](../images/si-kitchen.png)
+[![机器人在厨房收拾食物，身旁有椅子、纸袋和堆叠的罐头](https://r-c-group.github.io/blog_media/images/si-kitchen.png "Spatial Intelligence · Figure V")](https://r-c-group.github.io/blog_media/images/si-kitchen.png)
 
 *同一间厨房里，橱柜的位置要记住，椅子的位置要更新，罐头堆能否保持稳定则要预测。*
 
@@ -40,7 +40,7 @@ excerpt: "" # 【指定摘要内容】
 
 杯子在桌上，架子在桌子上方，门在桌旁。只要记住这三条关系，就可以回答杯子放在哪儿。可是，机械臂该往哪个方向伸、伸多远？杯子已经被拿走了，哪一条记录该改？这就是作者为什么从**表示**（representation）讲起。系统怎样记录房间，决定了它能对这间屋子做哪些运算。
 
-[![同一间屋子的符号关系、概率地图、任务特征、共享表示与动态世界状态](../images/si-five-eras.png "Spatial Intelligence · Figure 1.2")](../images/si-five-eras.png)
+[![同一间屋子的符号关系、概率地图、任务特征、共享表示与动态世界状态](https://r-c-group.github.io/blog_media/images/si-five-eras.png "Spatial Intelligence · Figure 1.2")](https://r-c-group.github.io/blog_media/images/si-five-eras.png)
 
 *从左读到右，留意杯子在桌上这件事如何从一条关系，变成行动后需要更新的记录。*
 
@@ -72,7 +72,7 @@ Othello-GPT 训练时只接触合法落子的序列，没有人把棋盘布局�
 
 还是把桌上的杯子放到架子上。感知识别杯子、桌面和架子。推理利用当前的空间关系，判断机械臂能否够到杯子。预测则多接收一个假设动作，推演动作之后的情形。即使什么都不做，也可以预测环境接下来会怎样变化。至于实际选哪个动作，还得看任务。
 
-[![以把杯子放到架子上为例的感知、推理、预测与行动闭环](../images/si-perception-action.png "Spatial Intelligence · Figure 2.1")](../images/si-perception-action.png)
+[![以把杯子放到架子上为例的感知、推理、预测与行动闭环](https://r-c-group.github.io/blog_media/images/si-perception-action.png "Spatial Intelligence · Figure 2.1")](https://r-c-group.github.io/blog_media/images/si-perception-action.png)
 
 *中间是系统对房间的内部表示。右侧推演候选动作，左侧真实执行，执行结果还要通过观察回到系统里。*
 
@@ -106,7 +106,7 @@ $$
 
 已知基线给了长度单位。远处目标的视差小，在焦距和基线固定时，同样微小的视差误差引起的深度误差会随距离的平方增长。能否找到正确的对应点，相机参数是否可靠，直接决定这条公式能用到多远。
 
-[![主动测距、双目、多视图和单目深度估计的观测与计算方式](../images/si-depth.png "Spatial Intelligence · Figure 6.6")](../images/si-depth.png)
+[![主动测距、双目、多视图和单目深度估计的观测与计算方式](https://r-c-group.github.io/blog_media/images/si-depth.png "Spatial Intelligence · Figure 6.6")](https://r-c-group.github.io/blog_media/images/si-depth.png)
 
 *上排比较深度的证据从哪里来，下排比较算法如何使用这些证据。双目的尺度依据是已知基线。*
 
@@ -130,7 +130,7 @@ $$
 
 NeRF 和 3DGS 的差别很适合放在渲染过程里看。前者沿相机射线采样，根据各处密度决定前面的物质挡掉了多少光，再累积颜色。后者让带方向和尺度的高斯基元投影到屏幕，按深度排序、按透明度混合。优化时还可以增添、分裂或删去基元。两者都能借助渲染图与实拍图的差异调整表示，也都可能把外观拟合得很好，却没有给出可供碰撞检测的表面。
 
-[![茶壶的神经辐射场、三维高斯与混合表示示意](../images/si-radiance.png "Spatial Intelligence · Figure 4.3")](../images/si-radiance.png)
+[![茶壶的神经辐射场、三维高斯与混合表示示意](https://r-c-group.github.io/blog_media/images/si-radiance.png "Spatial Intelligence · Figure 4.3")](https://r-c-group.github.io/blog_media/images/si-radiance.png)
 
 *看同一把茶壶。左边沿射线查询颜色与密度，中间把高斯投到图像平面，右边展示两种混合表示。*
 
@@ -138,7 +138,7 @@ NeRF 和 3DGS 的差别很适合放在渲染过程里看。前者沿相机射线
 
 再添一个时间维度，问题就变了。每帧各自存一份点云，能描述那一刻表面在哪里。若想知道某个点后来去了哪里，就得维护跨帧对应。动态神经场可以选择一个规范空间（canonical space），把不同时刻的采样位置通过形变映射到这个空间。动态高斯也可以让基元的位置、形状等参数随时间变化。所以，即使每一帧的人体表面都重建得很好，仍要单独检查同一个点跨帧的轨迹。
 
-[![人体随时间运动时的五种动态三维表示](../images/si-dynamic-scenes.png "Spatial Intelligence · Figure 4.4")](../images/si-dynamic-scenes.png)
+[![人体随时间运动时的五种动态三维表示](https://r-c-group.github.io/blog_media/images/si-dynamic-scenes.png "Spatial Intelligence · Figure 4.4")](https://r-c-group.github.io/blog_media/images/si-dynamic-scenes.png)
 
 *对比第二列的上下两幅图。上方每帧都有点云，下方的连线还指明了哪些点在不同时间对应。*
 
@@ -199,13 +199,13 @@ SLAVC 研究中的一组对比把这个漏洞暴露了出来。常规测试主�
 
 读下面这幅图时，可以先看中间那条蓝色弧线。它把相隔很久的两次观察连在了一起。前端估计相邻时刻的相对运动。发现一处似曾相识的地方，系统先提出回环候选，经过几何验证，再把约束加进图里。图优化使位姿、路标与多次测量尽可能相容，于是刚刚得到的证据可以改正早先累积的误差。局部特征匹配、全局地点检索和几何验证各自在回答不同的问题。
 
-[![SLAM 中里程计、回环检测、后端优化和建图的关系](../images/si-slam.png "Spatial Intelligence · Figure 6.20")](../images/si-slam.png)
+[![SLAM 中里程计、回环检测、后端优化和建图的关系](https://r-c-group.github.io/blog_media/images/si-slam.png "Spatial Intelligence · Figure 6.20")](https://r-c-group.github.io/blog_media/images/si-slam.png)
 
 *位姿图下方的蓝色弧线表示经过验证的重访约束。它让刚刚得到的证据有机会修正先前的轨迹。*
 
 换到仓库里，这一步验证就更要紧了。每条过道两旁都是相似的货架，两个地点看上去差不多，叫作感知混淆（perceptual aliasing）。叉车、托盘和人还在移动。一次误回环会把本来相距很远的位置当成同一个地点，后端随即努力满足这条错误约束。在这种环境里，轮速、惯性、相机和激光雷达测量共同约束轨迹，系统还可以使用已知信标或先验地图。货架间的窄通道和精确对接会直接检验这张地图的质量。
 
-[![重复货架之间的多传感器定位、位姿图与回环验证](../images/si-warehouse.png "Spatial Intelligence · Figure 9.21")](../images/si-warehouse.png)
+[![重复货架之间的多传感器定位、位姿图与回环验证](https://r-c-group.github.io/blog_media/images/si-warehouse.png "Spatial Intelligence · Figure 9.21")](https://r-c-group.github.io/blog_media/images/si-warehouse.png)
 
 *右边是货架间的行驶轨迹。沿蓝色虚线看，回环候选经过验证后才进入中间的位姿图。*
 
@@ -225,7 +225,7 @@ SLAVC 研究中的一组对比把这个漏洞暴露了出来。常规测试主�
 
 再想想那串钥匙。若要回答它五分钟前在哪里，空间记忆系统里的三个角色就要配合起来。规划器决定现在缺什么，记忆库存放观察、对象、地图和经历，检索器取出这一轮需要的部分。向量搜索适合找到语义相关的记录，图上的遍历可以接着查明物体在哪个房间、放在哪个表面，以及从这里能不能走到那里。动态场景图还可以给关系加上时间。
 
-[![厨房和走廊中钥匙的两次观察，以及按对象、时间和地点检索的过程](../images/si-key-memory.png "Spatial Intelligence · Figure 7.26")](../images/si-key-memory.png)
+[![厨房和走廊中钥匙的两次观察，以及按对象、时间和地点检索的过程](https://r-c-group.github.io/blog_media/images/si-key-memory.png "Spatial Intelligence · Figure 7.26")](https://r-c-group.github.io/blog_media/images/si-key-memory.png)
 
 *左上是两个时刻的观察。右侧几种输出分别服务于回忆、查询和行动，历史记录可以引导搜索。*
 
@@ -245,7 +245,7 @@ SLAVC 研究中的一组对比把这个漏洞暴露了出来。常规测试主�
 
 把这几道题接起来，才容易理解书里说的**可供性**（affordance）。它指一个物体或部件在给定任务与情境中，允许这个行动者做什么。检验它最直接的办法是看动作的结果。抓取要能提起并持住，放置要在松手后保持稳定，用钩子拉抽屉则要看抽屉到底开没开。末端走出一条与示范相似的轨迹，可能三件事一件也没办成。
 
-[![抓住蓝杯、松手放稳和用钩子拉开抽屉的可供性示意](../images/si-affordances.png "Spatial Intelligence · Figure 9.3")](../images/si-affordances.png)
+[![抓住蓝杯、松手放稳和用钩子拉开抽屉的可供性示意](https://r-c-group.github.io/blog_media/images/si-affordances.png "Spatial Intelligence · Figure 9.3")](https://r-c-group.github.io/blog_media/images/si-affordances.png)
 
 *看最右边一列。判断抓取、放置和工具使用是否成功，要看动作留给物体的结果。*
 
@@ -257,7 +257,7 @@ SLAVC 研究中的一组对比把这个漏洞暴露了出来。常规测试主�
 
 任务与运动规划（Task and Motion Planning，TAMP）把离散的动作顺序与连续的几何可行性放到一起。PDDLStream 可以暂时假定需要的抓取或放置存在，等某条计划确实用到它，再向几何生成器索取具体的抓姿、放置位姿和运动轨迹。逻辑几何规划（Logic-Geometric Programming）则利用连续优化得到的代价和可行性信息，判断哪些符号分支值得继续展开。
 
-[![从决策变量和约束到可行轨迹、任务调度与装配顺序](../images/si-constraints.png "Spatial Intelligence · Figure 7.4")](../images/si-constraints.png)
+[![从决策变量和约束到可行轨迹、任务调度与装配顺序](https://r-c-group.github.io/blog_media/images/si-constraints.png "Spatial Intelligence · Figure 7.4")](https://r-c-group.github.io/blog_media/images/si-constraints.png)
 
 *左侧列出关节、碰撞、动力学和时序等约束。中间是可选的求解方法，右侧是不同任务需要的输出。*
 
@@ -267,7 +267,7 @@ SLAVC 研究中的一组对比把这个漏洞暴露了出来。常规测试主�
 
 先看下图左边这道 CLEVR 式的题。绿色球体左边有多少个红色立方体？人可以先找出绿球，再找出它左侧的物体，筛出红色立方体并计数。一个模型给出正确数字，并不说明它也经历了这些步骤。
 
-[![绿色球体左侧的红色方块、桌面的场景图与视觉程序](../images/si-relations.png "Spatial Intelligence · Figure 7.9")](../images/si-relations.png)
+[![绿色球体左侧的红色方块、桌面的场景图与视觉程序](https://r-c-group.github.io/blog_media/images/si-relations.png "Spatial Intelligence · Figure 7.9")](https://r-c-group.github.io/blog_media/images/si-relations.png)
 
 *左边的答案是两个。中间沿场景图找桌上的物体，右边调用工具检查斑马的外观。三种推理都留下了可供检查的步骤。*
 
@@ -303,7 +303,7 @@ PointNet 对每个点使用共享网络，再做对称的最大池化，交换�
 
 失败之后，反馈怎样进入下一轮？ReAct 把推理与执行交错安排，让智能体看到动作结果后再计划下一步。Reflexion 把对失败的文字反思写入短期上下文。DEPS 要求先从几何上解释失败，再选择新的子目标。机器人确认台面上没有钥匙，便转去走廊寻找。这次搜索看似失败，却改变了下一步。什么时候观察、检索、模拟或行动，这个选择本身也可以学习。
 
-[![寻找钥匙并开门的过程中，搜索失败引发重新规划](../images/si-replan.png "Spatial Intelligence · Figure 7.27 · upper panel")](../images/si-replan.png)
+[![寻找钥匙并开门的过程中，搜索失败引发重新规划](https://r-c-group.github.io/blog_media/images/si-replan.png "Spatial Intelligence · Figure 7.27 · upper panel")](https://r-c-group.github.io/blog_media/images/si-replan.png)
 
 *看右下角的反馈。钥匙不在台面上，下一步转去走廊。上方的开门序列是对后续状态的预测。*
 
@@ -317,7 +317,7 @@ PointNet 对每个点使用共享网络，再做对称的最大池化，交换�
 
 视觉语言动作模型（Vision-Language-Action Model，VLA）把视觉观察、语言指令和机器人自身状态结合起来，预测控制器可以执行的动作。输出可以是位置与旋转增量、夹爪状态、途经位姿或一小段动作序列。模型可以逐个生成动作符号，也可以把一段带噪的动作逐步去噪。动作执行后，新的视觉与本体感觉又进入下一轮。
 
-[![机械臂根据语言指令把红色方块叠在蓝色方块上](../images/si-vla.png "Spatial Intelligence · Figure 7.22")](../images/si-vla.png)
+[![机械臂根据语言指令把红色方块叠在蓝色方块上](https://r-c-group.github.io/blog_media/images/si-vla.png "Spatial Intelligence · Figure 7.22")](https://r-c-group.github.io/blog_media/images/si-vla.png)
 
 *左边提供图像、指令和机器人状态，中间给出可选的动作生成方式。下方回到起点的箭头代表执行后的新观察。*
 
@@ -329,7 +329,7 @@ PointNet 对每个点使用共享网络，再做对称的最大池化，交换�
 
 假设现在要把蓝杯放进打开的抽屉。迁移接触位置解决抓哪里，规范观察缓解视角改变带来的困难，约束检查和接触反馈帮助判断这次抓取、移动和释放能否完成。衡量泛化时还要交代究竟变了什么。换一件物体、换相机和换一台机器人，考验的是不同的迁移能力。
 
-[![把杯子放进抽屉时引入三维特征、规范视角和中间轨迹的几条路线](../images/si-action-encoding.png "Spatial Intelligence · Figure 9.4")](../images/si-action-encoding.png)
+[![把杯子放进抽屉时引入三维特征、规范视角和中间轨迹的几条路线](https://r-c-group.github.io/blog_media/images/si-action-encoding.png "Spatial Intelligence · Figure 9.4")](https://r-c-group.github.io/blog_media/images/si-action-encoding.png)
 
 *沿三行分别看，空间信息可以进入输入特征、观察与动作的编码，也可以出现在动作之前的推理步骤中。*
 
@@ -349,7 +349,7 @@ ControlNet 在原有生成网络旁训练额外分支，经零初始化的卷积
 
 编辑比从头画多一项要求，没要求改动的部分应当留下。RePaint 在每个反向去噪步骤中，把已知区域替换为原图在相应噪声水平下的样本，并周期性地重新加噪，让补全区域多几次机会与周边协调。局部编辑做上几轮之后，背景和未编辑物体有没有逐渐变样，也要单独检查。
 
-[![把蓝杯改成红杯的局部编辑方法](../images/si-edit-cup.png "Spatial Intelligence · Figure 8.3")](../images/si-edit-cup.png)
+[![把蓝杯改成红杯的局部编辑方法](https://r-c-group.github.io/blog_media/images/si-edit-cup.png "Spatial Intelligence · Figure 8.3")](https://r-c-group.github.io/blog_media/images/si-edit-cup.png)
 
 *看看杯柄、桌面和背景。要求只改杯子的颜色时，其他地方有没有跟着变，同样是验收条件。*
 
@@ -361,7 +361,7 @@ ControlNet 在原有生成网络旁训练额外分支，经零初始化的卷积
 
 一把椅子可以沿着四条路径生成。直接用三维数据学习形状分布，是最直截了当的一类。另一类借用已经训练好的二维图像生成器。还有一类先联合生成相互一致的视图，再把它们重建成三维物体。也有方法把从条件到三维表示的映射学进模型，推理时省去为每件物体从头优化的过程。
 
-[![橡木餐椅的三维原生生成、二维先验蒸馏、多视图重建和直接生成](../images/si-chair.png "Spatial Intelligence · Figure 8.5")](../images/si-chair.png)
+[![橡木餐椅的三维原生生成、二维先验蒸馏、多视图重建和直接生成](https://r-c-group.github.io/blog_media/images/si-chair.png "Spatial Intelligence · Figure 8.5")](https://r-c-group.github.io/blog_media/images/si-chair.png)
 
 *右上角的回路解释了 DreamFusion 的做法。渲染出的图像送给冻结的二维模型，返回的信号用来更新三维椅子。*
 
@@ -371,7 +371,7 @@ ControlNet 在原有生成网络旁训练额外分支，经零初始化的卷积
 
 如果换成重建拍到的那间屋子，关键就变成已有照片怎样约束输出。逐场景优化让渲染结果反复靠近实拍图，每换一个场景就要重新求解。前馈重建把这部分工作摊到跨场景训练中，部署时一次前向计算就能输出几何。生成式补全允许固定观测到的部分，为看不到的区域给出不同的可能版本。因此报告重建结果时还要说明，相机是在输入视角附近，还是已跑到观测范围以外。
 
-[![同一房间的逐场景优化、前馈重建和生成式补全](../images/si-reconstruction.png "Spatial Intelligence · Figure 8.9")](../images/si-reconstruction.png)
+[![同一房间的逐场景优化、前馈重建和生成式补全](https://r-c-group.github.io/blog_media/images/si-reconstruction.png "Spatial Intelligence · Figure 8.9")](https://r-c-group.github.io/blog_media/images/si-reconstruction.png)
 
 *右下角两份结果保留了同一块已观测区域，未拍到的部分却可以不同。*
 
@@ -389,13 +389,13 @@ ControlNet 在原有生成网络旁训练额外分支，经零初始化的卷积
 
 同样的多解问题也出现在路口。车辆可以转弯，也可以直行。用单一轨迹去拟合两种未来，平均出来的路可能根本不能走。处理这类问题时，模型可以先生成多条候选轨迹，再依据目标、代价和可行性选择方案，选中的未必是概率最大的那一条。预测周围车辆可能怎么走，与替自己的车决定接下来怎么走，共享轨迹表示，决策责任却不同。
 
-[![路口的多条候选轨迹与车辆最终选择的路径](../images/si-trajectories.png "Spatial Intelligence · Figure 8.21")](../images/si-trajectories.png)
+[![路口的多条候选轨迹与车辆最终选择的路径](https://r-c-group.github.io/blog_media/images/si-trajectories.png "Spatial Intelligence · Figure 8.21")](https://r-c-group.github.io/blog_media/images/si-trajectories.png)
 
 *右侧灰色路径表示不同候选，蓝色路径是结合目标和可行性选出的方案。*
 
 四维生成（4D generation）要求同时满足时间和视角两个维度的约束。固定时刻，从不同方向看见的应是同一个三维物体。固定视点，形变和运动又要随时间连贯。输入一张图片，缺后续运动和其他角度。输入单目视频，有了运动，却仍缺同步的其他视图。输入静态三维资产，缺的主要是运动。SV4D 尝试补齐缺失视图和帧，再用多视图视频监督动态重建。同时提供这两种监督的数据也更难获得。
 
-[![从文字、图像、视频或静态模型生成旋转木椅的四维表示](../images/si-four-d.png "Spatial Intelligence · Figure 8.23")](../images/si-four-d.png)
+[![从文字、图像、视频或静态模型生成旋转木椅的四维表示](https://r-c-group.github.io/blog_media/images/si-four-d.png "Spatial Intelligence · Figure 8.23")](https://r-c-group.github.io/blog_media/images/si-four-d.png)
 
 *同一把旋转的木椅，输入照片时要补运动和其他视角，输入静态三维模型时则已有多视角几何。*
 
@@ -411,7 +411,7 @@ ControlNet 在原有生成网络旁训练额外分支，经零初始化的卷积
 
 面对一个叫作世界模型的系统，我会先问它到底输出什么，再问谁要用这份预测做决定。按第一个问题来分，手册整理出了三条路线。
 
-[![预测隐状态、未来观测和他人动作的三类世界模型](../images/si-world-models.png "Spatial Intelligence · Figure 8.24")](../images/si-world-models.png)
+[![预测隐状态、未来观测和他人动作的三类世界模型](https://r-c-group.github.io/blog_media/images/si-world-models.png "Spatial Intelligence · Figure 8.24")](https://r-c-group.github.io/blog_media/images/si-world-models.png)
 
 *比较每列最后一个方框。三个模型分别给出未来的内部表示、可以看到的情景，以及另一个行动者可能采取的动作。*
 
@@ -468,7 +468,7 @@ MWM 的基线方法 MENTIS 会分别模拟候选行动，再从物理可行性�
 
 朝人这一面，眼睛能快速瞄准，却缺少天然的确认动作。看向某个选项就把它激活，会让普通浏览也触发操作。一种办法是用目光选定对象，再用手指捏合确认。眼动又同时服务于注视点渲染（foveated rendering），让视线附近获得更精细的采样。只有头显和两个控制器的位置时，下半身的动作依靠运动先验补出，合理的虚拟姿势仍可能与真实姿势不同。
 
-[![头显结合手部、视线和身体状态，用注视与捏合完成选择](../images/si-gaze.png "Spatial Intelligence · Figure 10.3")](../images/si-gaze.png)
+[![头显结合手部、视线和身体状态，用注视与捏合完成选择](https://r-c-group.github.io/blog_media/images/si-gaze.png "Spatial Intelligence · Figure 10.3")](https://r-c-group.github.io/blog_media/images/si-gaze.png)
 
 *右边的视线落在日程选项上，手指捏合才激活它。这样浏览其他选项时就不会一路触发操作。*
 
@@ -484,7 +484,7 @@ MWM 的基线方法 MENTIS 会分别模拟候选行动，再从物理可行性�
 
 再看机械臂刚才拉开的抽屉，先要有尺度正确、能提取表面的几何。若要换照明，还得把原图纠缠在一起的表面反照率、粗糙度、法线和环境光拆开。抽屉要能拉动，模型中就得有移动部件、滑动关节的轴与行程限制，以及质量、摩擦等参数。Ditto 从操作前后的观察一起估计部件几何与关节结构，恰好说明动作本身也能成为测量手段。
 
-[![抽屉柜的真实尺度、材质分解及滑动关节参数](../images/si-twin.png "Spatial Intelligence · Figure 11.2")](../images/si-twin.png)
+[![抽屉柜的真实尺度、材质分解及滑动关节参数](https://r-c-group.github.io/blog_media/images/si-twin.png "Spatial Intelligence · Figure 11.2")](https://r-c-group.github.io/blog_media/images/si-twin.png)
 
 *从左到右看一只柜子怎样变成可仿真的对象。把灯光和材质分开，才能换光照。补上关节、质量和摩擦，才能模拟拉动。*
 
@@ -502,7 +502,7 @@ MWM 的基线方法 MENTIS 会分别模拟候选行动，再从物理可行性�
 
 更难的是让计划一直对得上术中的人。手册指出，开颅后脑组织可能出现厘米量级的移位，使原先的刚性配准失效。哪怕光学跟踪仍准确报告器械位置，术前影像上的目标也可能已经移动。新影像、患者参考系、器械跟踪和显示校准各自解决不同环节。作者将稀疏局部观察下的实时非刚性配准列为开放问题，并强调回顾性基准成绩还回答不了跨医院泛化与前瞻性验证的问题。
 
-[![术中影像、患者、器械与显示之间的空间配准示意](../images/si-registration.png "Spatial Intelligence · Figure 12.4")](../images/si-registration.png)
+[![术中影像、患者、器械与显示之间的空间配准示意](https://r-c-group.github.io/blog_media/images/si-registration.png "Spatial Intelligence · Figure 12.4")](https://r-c-group.github.io/blog_media/images/si-registration.png)
 
 *沿左侧向上的反馈箭头看，组织移位后，新观测要用来重新对齐患者和术前模型。*
 
@@ -512,7 +512,7 @@ MWM 的基线方法 MENTIS 会分别模拟候选行动，再从物理可行性�
 - **分子和材料。** 原子与键组成的图描述连接，三维构象关系到能量和相互作用。整体旋转时，标量能量应保持不变，力的方向却要跟着转。前面用抓取姿态讲过的等变性在这里有了物理含义。书中用 $$\mathbf F_i=-\nabla_{\mathbf r_i}U$$ 说明怎样从学得的势能取得力。晶体还得处理周期性。作者用候选材料能否真正合成来说明生成结果需要怎样的外部检验。
 - **生命科学。** 从序列推断三维折叠，与从大量带噪的二维冷冻电镜投影重建三维密度，是两种不同的结构恢复问题。书中以 AlphaFold2 对残基坐标系和成对几何关系的推理、cryoDRGN 对连续构象变化的表示为例。空间转录组关心的又是表达信息在组织里的位置。由表达相似推回空间邻近时，邻近性是有关方法采用的假设，不能当成已经测得的位置。
 
-[![分子几何的等变表示、势能与力、三维结构生成](../images/si-chemistry.png "Spatial Intelligence · Figure 12.7")](../images/si-chemistry.png)
+[![分子几何的等变表示、势能与力、三维结构生成](https://r-c-group.github.io/blog_media/images/si-chemistry.png "Spatial Intelligence · Figure 12.7")](https://r-c-group.github.io/blog_media/images/si-chemistry.png)
 
 *旋转左边的分子，标量能量应当保持不变，力的方向则要跟着转动。*
 
@@ -526,7 +526,7 @@ Montello 在空间认知研究中区分了桌面物体这样的尺度、站在�
 
 预测的多条候选轨迹里，和真实运动最接近的那条平均偏差有多小，是最小平均位移误差（minADE）回答的问题。车辆真的选择一条路径开出去，周围人的后续行为也会改变。CARLA 的驾驶评分把路线完成度和违规惩罚放在一起，书中还列出碰撞、接管和舒适性指标。读部署结果还要知道运行设计域（Operational Design Domain，ODD），即系统被设计来工作的条件范围，以及超出能力时由谁接手。以驾驶自动化等级为例，L2 要人持续监督，L3 要人能在需要时接手，L4 在规定条件内由系统负责后备处置。
 
-[![驾驶自动化等级与人和系统各自承担的任务](../images/si-driving.png "Spatial Intelligence · Figure 9.6")](../images/si-driving.png)
+[![驾驶自动化等级与人和系统各自承担的任务](https://r-c-group.github.io/blog_media/images/si-driving.png "Spatial Intelligence · Figure 9.6")](https://r-c-group.github.io/blog_media/images/si-driving.png)
 
 *读这张阶梯图时，先看下方对接手责任的划分，再看各级能在哪些条件下工作。*
 
@@ -534,7 +534,7 @@ Montello 在空间认知研究中区分了桌面物体这样的尺度、站在�
 
 飞行还要处理方向任意的地面目标和挤在一起的小物体。旋转框表示会碰到角度边界的不连续，有些方法转而用点或高斯分布描述目标。无人机接到飞往红屋顶建筑的指令，要把地标、连通关系和局部几何结合成图，再输出带姿态和速度信息的航点。到没到、绕了多远、最后离目标还多远，分别由成功率、按路径长度加权的成功率和导航误差等指标衡量。
 
-[![无人机依据红屋顶地标、连通图和观察生成带姿态的飞行路径](../images/si-aerial.png "Spatial Intelligence · Figure 9.18")](../images/si-aerial.png)
+[![无人机依据红屋顶地标、连通图和观察生成带姿态的飞行路径](https://r-c-group.github.io/blog_media/images/si-aerial.png "Spatial Intelligence · Figure 9.18")](https://r-c-group.github.io/blog_media/images/si-aerial.png)
 
 *红屋顶标出了目的地。飞行还需要沿途的连通关系、位置、姿态与速度。*
 
@@ -571,7 +571,7 @@ SatMAE 把掩码预训练适配到多时相、多光谱图像，Scale-MAE 把尺
 
 肌电（EMG）可以捕捉早于可见运动出现的肌肉激活，提供意图线索。接触、力和接近传感器还能帮助设备决定何时给出触觉提示、让外骨骼提供辅助，或让协作机器人减速、停下、绕行。这一环节的评测仍分散在不同的硬件试验平台上。
 
-[![手套和外骨骼采集接触与用力信息，预测人与机器人运动并提供反馈](../images/si-wearable.png "Spatial Intelligence · Figure 9.14")](../images/si-wearable.png)
+[![手套和外骨骼采集接触与用力信息，预测人与机器人运动并提供反馈](https://r-c-group.github.io/blog_media/images/si-wearable.png "Spatial Intelligence · Figure 9.14")](https://r-c-group.github.io/blog_media/images/si-wearable.png)
 
 *信号可以触发手套提示、外骨骼辅助或机器人减速。图中的风险阈值仅作示意。*
 
@@ -579,7 +579,7 @@ SatMAE 把掩码预训练适配到多时相、多光谱图像，Scale-MAE 把尺
 
 家庭助手可以趁人不在时收拾房间，可以和人一起搬东西，也可以帮助感官、认知或行动受限的人完成日常活动。这三类任务越来越依赖助手对人的理解。就拿收拾东西来说，杯子放回哪里才算放对了？
 
-[![家庭助手根据同一份空间记忆查询钥匙位置或把杯子放到架上](../images/si-home.png "Spatial Intelligence · Figure 13.2")](../images/si-home.png)
+[![家庭助手根据同一份空间记忆查询钥匙位置或把杯子放到架上](https://r-c-group.github.io/blog_media/images/si-home.png "Spatial Intelligence · Figure 13.2")](https://r-c-group.github.io/blog_media/images/si-home.png)
 
 *在这个家庭助手示例里，左下方检索钥匙最后出现的位置，右侧把蓝杯放上架子。行动之后还要回头检查。*
 
@@ -595,7 +595,7 @@ Visual Room Rearrangement 让智能体观察目标布置，再把五件移位的
 
 在辅助场景中，系统还得找到使用者方便接收信息的方式。VizWiz 收集视障用户拍照并口头提问的真实场景，里面包括模糊到无法回答的图像。CaBot 用带振动提示的把手传递方向。智能轮椅的共享控制可以在保留用户操纵权的同时限制危险运动。在给出提示或协助移动前，助手还要检查用户许可、判断的把握程度和通行空间。不确定或缺少许可时，可以先澄清或暂停。
 
-[![结合使用者的目标、许可和环境，选择声音、触觉提示或共享控制](../images/si-assist.png "Spatial Intelligence · Figure 13.4")](../images/si-assist.png)
+[![结合使用者的目标、许可和环境，选择声音、触觉提示或共享控制](https://r-c-group.github.io/blog_media/images/si-assist.png "Spatial Intelligence · Figure 13.4")](https://r-c-group.github.io/blog_media/images/si-assist.png)
 
 *在门口，有人需要方向提示，有人需要分步提醒，也有人需要移动辅助。输出方式取决于使用者的需求和现场条件。*
 
