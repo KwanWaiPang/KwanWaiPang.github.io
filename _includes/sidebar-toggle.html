@@ -88,11 +88,11 @@
     top: 56px;
     height: calc(100% - 56px);
     padding-top: 8px;
-    transition: left 0.3s ease;
+    transition: left 0.3s ease, width 0.3s ease;
   }
 
   body .wrapper-content {
-    transition: width 0.3s ease;
+    transition: width 0.3s ease, padding-left 0.3s ease;
   }
 
   body .wrapper-content .container {
@@ -103,6 +103,7 @@
   body.sidebar-no-transition .wrapper-sidebar,
   body.sidebar-no-transition .toc,
   body.sidebar-no-transition .wrapper-content,
+  body.sidebar-no-transition .wrapper-content.withtoc,
   body.sidebar-no-transition .wrapper-content .container,
   body.sidebar-no-transition #sidebarToggle,
   body.sidebar-no-transition #sidebarToggle .sidebar-toggle__arrow {
@@ -118,16 +119,23 @@
     transition: transform 0.3s ease, opacity 0.3s ease, visibility 0s linear 0.3s;
   }
 
+  /* 收起后有目录：目录 20%，正文 80% */
   body.sidebar-collapsed .toc {
     left: 0;
+    width: 20%;
   }
 
   body.sidebar-collapsed .wrapper-content {
     width: 100%;
   }
 
+  body.sidebar-collapsed .wrapper-content.withtoc {
+    width: 80%;
+    padding-left: 0;
+  }
+
   body.sidebar-collapsed .wrapper-content.withtoc .container {
-    max-width: 82vw;
+    max-width: 100%;
   }
 
   body.sidebar-collapsed .wrapper-content:not(.withtoc) .container {
